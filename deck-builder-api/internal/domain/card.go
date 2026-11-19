@@ -14,8 +14,12 @@ type Card struct {
 	GameID     string
 	Name       string
 	SerialSet  string
+	Variant    string // "" = impresión normal; artes alternativos/paralelos
 	Image      string
 	Attributes map[string]any
+	// ExternalID es el id de la carta en su proveedor (p. ej. Scryfall).
+	// Vacío en cartas creadas a mano desde el editor.
+	ExternalID string
 }
 
 // CardEntry es una carta del mazo con su cantidad.

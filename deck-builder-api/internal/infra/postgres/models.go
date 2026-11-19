@@ -63,10 +63,12 @@ func (FormatModel) TableName() string { return "formats" }
 type CardModel struct {
 	ID         uuid.UUID      `gorm:"type:uuid;primaryKey"`
 	GameID     uuid.UUID      `gorm:"type:uuid;index;not null"`
-	Name       string         `gorm:"type:varchar(100);not null"`
+	Name       string         `gorm:"type:varchar(200);not null"`
 	SerialSet  string         `gorm:"column:serial_set;type:varchar(50);not null"`
+	Variant    string         `gorm:"type:varchar(50);not null;default:''"`
 	Image      string         `gorm:"type:text;not null"`
 	Attributes datatypes.JSON `gorm:"type:jsonb;not null;default:'{}'"`
+	ExternalID *string        `gorm:"column:external_id;type:varchar(100)"`
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }

@@ -188,7 +188,30 @@ docker compose -f docker-compose.prod.yml logs -f --tail 100 api
 docker image prune -f
 ```
 
-## 6. Backups
+## 6. Catálogo de cartas
+
+El catálogo se llena con el comando `sync`, que viene dentro de la imagen de la
+API. La primera vez tarda un par de minutos (Magic: ~120.000 impresiones):
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm --entrypoint sync api
+```
+
+Scryfall actualiza sus datos a diario. Programalo con `crontab -e` (todos los
+días a las 5:00, después del backup):
+
+```
+0 5 * * * cd /home/deploy/deck-builder/deploy && docker compose -f docker-compose.prod.yml run --rm --entrypoint sync api >> /home/deploy/sync.log 2>&1
+```
+
+Cada corrida queda registrada en la tabla `card_sync_runs`, y las cartas que el
+GameSpec rechaza, con su motivo, en `card_quarantine`:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T db psql -U postgres -d deckbuilder -c "select status, seen, skipped, changed, quarantined, started_at from card_sync_runs order by started_at desc limit 5"
+```
+
+## 7. Backups
 
 `backup.sh` hace un `pg_dump` en `backups/` y borra los de más de 14 días.
 Programalo con `crontab -e` (todos los días a las 4:00):
@@ -215,7 +238,7 @@ docker compose -f docker-compose.prod.yml exec -T db dropdb -U postgres restore_
 Además, copiá los backups **fuera del servidor** (otro proveedor, un bucket
 S3/B2): si se pierde el VPS, se pierden con él.
 
-## 7. Próximos pasos para practicar
+## 8. Próximos pasos para practicar
 
 1. **Imágenes en un registry.** Hoy se compila en el servidor. Lo habitual es
    que GitHub Actions construya las imágenes, las suba a GHCR y el servidor

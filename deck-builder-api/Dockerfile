@@ -12,7 +12,9 @@ RUN go mod download
 
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux \
-    go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
+    go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api \
+ && CGO_ENABLED=0 GOOS=linux \
+    go build -trimpath -ldflags="-s -w" -o /out/sync ./cmd/sync
 
 FROM alpine:3.22
 # ca-certificates: por si la app u operaciones necesitan TLS de salida
@@ -22,6 +24,8 @@ RUN apk add --no-cache ca-certificates wget \
     && adduser -D -u 10001 app
 
 COPY --from=builder /out/api /usr/local/bin/api
+# Sincronización del catálogo de cartas (se corre aparte: docker compose run).
+COPY --from=builder /out/sync /usr/local/bin/sync
 
 USER app
 ENV PORT=8080

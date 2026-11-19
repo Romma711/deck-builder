@@ -16,12 +16,14 @@ import (
 	"time"
 
 	authapp "github.com/Romma711/deck-builder/internal/app/auth"
+	catalogapp "github.com/Romma711/deck-builder/internal/app/catalog"
 	deckapp "github.com/Romma711/deck-builder/internal/app/deck"
 	"github.com/Romma711/deck-builder/internal/app/gamespec"
 	orgapp "github.com/Romma711/deck-builder/internal/app/org"
 	authinfra "github.com/Romma711/deck-builder/internal/infra/auth"
 	"github.com/Romma711/deck-builder/internal/infra/config"
 	"github.com/Romma711/deck-builder/internal/infra/postgres"
+	"github.com/Romma711/deck-builder/internal/infra/providers/scryfall"
 	"github.com/Romma711/deck-builder/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
 )
@@ -100,6 +102,13 @@ func run() error {
 		return fmt.Errorf("registry de GameSpec: %w", err)
 	}
 
+	// Catálogo de cartas con proveedores externos (Fase 7). La sincronización
+	// masiva la corre el comando cmd/sync; acá se usa el respaldo en vivo.
+	catalogService := catalogapp.NewService(
+		gameRepo, cardRepo, postgres.NewCatalogSyncRepository(db), specRegistry, logger,
+		scryfall.New(os.Getenv("SCRYFALL_BASE_URL"), os.Getenv("SCRYFALL_USER_AGENT")),
+	)
+
 	deckService := deckapp.NewService(deckRepo, cardRepo, gameRepo, membershipRepo, specRegistry)
 
 	// Organizaciones (Fase 5): roles owner > admin > member con lookup RBAC
@@ -126,7 +135,7 @@ func run() error {
 	// 7. Registro de rutas (API v3).
 	v3 := engine.Group("/api/v3")
 	httpapi.RegisterAuthRoutes(v3, authService, tokenService)
-	httpapi.RegisterCatalogRoutes(v3, gameRepo, cardRepo)
+	httpapi.RegisterCatalogRoutes(v3, gameRepo, cardRepo, catalogService, tokenService)
 	httpapi.RegisterDeckRoutes(v3, deckService, tokenService)
 	httpapi.RegisterOrgRoutes(v3, orgService, membershipRepo, tokenService)
 

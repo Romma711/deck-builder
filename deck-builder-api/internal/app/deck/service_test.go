@@ -161,6 +161,22 @@ func (f *fakeCardRepo) FindByID(_ context.Context, id string) (*domain.Card, err
 	return nil, domain.ErrNotFound
 }
 
+// Los métodos del catálogo sincronizado no los usa el servicio de mazos.
+func (f *fakeCardRepo) FindByExternalID(context.Context, string, string) (*domain.Card, error) {
+	return nil, domain.ErrNotFound
+}
+func (f *fakeCardRepo) UpsertSynced(context.Context, []domain.Card) (int, error) { return 0, nil }
+func (f *fakeCardRepo) CountSynced(context.Context, string) (int, error)         { return 0, nil }
+func (f *fakeCardRepo) RemoveStale(context.Context, string, []string) (int, int, error) {
+	return 0, 0, nil
+}
+func (f *fakeCardRepo) FindNames(context.Context, string, string, int) ([]string, error) {
+	return nil, nil
+}
+func (f *fakeCardRepo) FindPrints(context.Context, string, []string) ([]domain.Card, error) {
+	return nil, nil
+}
+
 func (f *fakeCardRepo) Find(_ context.Context, _ ports.CardFilter) ([]domain.Card, int, error) {
 	return nil, 0, nil
 }

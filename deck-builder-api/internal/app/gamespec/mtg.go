@@ -19,7 +19,7 @@ func (MTGSpec) LeaderCountsTowardSize() bool { return true }
 
 var (
 	mtgColors = []string{"White", "Blue", "Black", "Red", "Green", "Colorless"}
-	mtgTypes  = []string{"Creature", "Instant", "Sorcery", "Artifact", "Enchantment", "Land", "Planeswalker"}
+	mtgTypes  = []string{"Creature", "Instant", "Sorcery", "Artifact", "Enchantment", "Land", "Planeswalker", "Battle"}
 	// Básicas exentas del límite de 4 copias.
 	mtgBasicLands = map[string]bool{
 		"Plains": true, "Island": true, "Swamp": true,
