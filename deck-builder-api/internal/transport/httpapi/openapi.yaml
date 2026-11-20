@@ -912,6 +912,7 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         serial_set: {type: string, minLength: 1, maxLength: 50}
+        variant: {type: string, maxLength: 50, description: "Arte alternativo/paralelo con el mismo número; ausente = impresión normal"}
         image: {type: string, format: uri}
         attributes:
           type: object

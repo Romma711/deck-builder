@@ -48,6 +48,9 @@ func (f *fakeCards) FindByExternalID(_ context.Context, _, ext string) (*domain.
 	}
 	return nil, domain.ErrNotFound
 }
+func (f *fakeCards) FindByIdentities(context.Context, string, []ports.CardKey) ([]domain.Card, error) {
+	return nil, nil
+}
 func (f *fakeCards) UpsertSynced(_ context.Context, cards []domain.Card) (int, error) {
 	f.batches++
 	changed := 0

@@ -141,7 +141,7 @@ func newFakeCardRepo() *fakeCardRepo {
 }
 
 func (f *fakeCardRepo) Upsert(_ context.Context, card *domain.Card) (*domain.Card, error) {
-	ident := fmt.Sprintf("%s|%s|%s", card.GameID, card.Name, card.SerialSet)
+	ident := fmt.Sprintf("%s|%s|%s|%s", card.GameID, card.Name, card.SerialSet, card.Variant)
 	if existing, ok := f.byIdent[ident]; ok {
 		return existing, nil
 	}
@@ -164,6 +164,15 @@ func (f *fakeCardRepo) FindByID(_ context.Context, id string) (*domain.Card, err
 // Los métodos del catálogo sincronizado no los usa el servicio de mazos.
 func (f *fakeCardRepo) FindByExternalID(context.Context, string, string) (*domain.Card, error) {
 	return nil, domain.ErrNotFound
+}
+func (f *fakeCardRepo) FindByIdentities(_ context.Context, gameID string, keys []ports.CardKey) ([]domain.Card, error) {
+	out := []domain.Card{}
+	for _, k := range keys {
+		if c, ok := f.byIdent[fmt.Sprintf("%s|%s|%s|%s", gameID, k.Name, k.SerialSet, k.Variant)]; ok {
+			out = append(out, *c)
+		}
+	}
+	return out, nil
 }
 func (f *fakeCardRepo) UpsertSynced(context.Context, []domain.Card) (int, error) { return 0, nil }
 func (f *fakeCardRepo) CountSynced(context.Context, string) (int, error)         { return 0, nil }
@@ -785,5 +794,73 @@ func TestCreate_CommanderEsSingleton(t *testing.T) {
 	}
 	if ve.Details["cards.Sol Ring"] != "max=1_copies" {
 		t.Errorf("detalles = %v, esperaba max=1_copies", ve.Details)
+	}
+}
+
+// El cliente manda los atributos de las cartas, pero las reglas se evalúan
+// con los del catálogo: no se puede "pintar" una carta de otro color.
+func TestCreate_ValidaConLosAtributosDelCatalogo(t *testing.T) {
+	svc, _, cardRepo, _ := newTestService()
+
+	stored := testCardMTG("Lightning Bolt")
+	stored.GameID = "game-mtg"
+	stored.Attributes = map[string]any{
+		"colors": []string{"Red"}, "color_identity": []string{"Red"}, "mana_value": 1.0,
+		"type": "Instant", "type_line": "Instant", "types": []string{"Instant"},
+	}
+	if _, err := cardRepo.Upsert(context.Background(), stored); err != nil {
+		t.Fatal(err)
+	}
+
+	in := validInput() // comandante azul
+	in.Leader.Attributes["type_line"] = "Legendary Creature — Phyrexian Angel"
+	in.Leader.Attributes["supertypes"] = []string{"Legendary"}
+	in.Leader.Attributes["types"] = []string{"Creature"}
+	in.Leader.Attributes["color_identity"] = []string{"Blue"}
+	in.Cards[0] = domain.CardEntry{Card: *testCardMTG("Lightning Bolt"), Quantity: 1} // el cliente dice "Blue"
+
+	_, err := svc.Create(context.Background(), ownerA, in)
+	var ve *domain.ValidationError
+	if !errors.As(err, &ve) || ve.Details["cards.Lightning Bolt"] != "outside_color_identity" {
+		t.Fatalf("esperaba outside_color_identity con los datos del catálogo, vino %v", err)
+	}
+}
+
+// Dos artes del mismo número de colección son impresiones distintas: no se
+// suman en una sola entrada.
+func TestCreate_VariantesNoSeDeduplican(t *testing.T) {
+	svc, _, cardRepo, _ := newTestService()
+
+	alt := testCardMTG("Sol Ring")
+	alt.Variant = "arte alternativo"
+	in := validInput()
+	in.Format = "standard"
+	in.DeckSize = 60
+	in.Leader = nil
+	in.Cards = []domain.CardEntry{
+		{Card: *testCardMTG("Sol Ring"), Quantity: 2},
+		{Card: *alt, Quantity: 2},
+		{Card: *testCardMTG("Forest"), Quantity: 56},
+	}
+
+	deck, err := svc.Create(context.Background(), ownerA, in)
+	if err != nil {
+		t.Fatalf("Create falló: %v", err)
+	}
+	if len(deck.Cards) != 3 {
+		t.Fatalf("cartas = %d, esperaba 3 (las dos variantes por separado)", len(deck.Cards))
+	}
+	if deck.Cards[1].Card.Variant != "arte alternativo" {
+		t.Errorf("variante = %q", deck.Cards[1].Card.Variant)
+	}
+	if len(cardRepo.byIdent) != 3 {
+		t.Errorf("catálogo = %d cartas, esperaba 3", len(cardRepo.byIdent))
+	}
+
+	// Las copias se siguen contando por nombre: 2 + 2 Sol Ring = 4, al límite.
+	in.Cards[1].Quantity = 3
+	in.Cards[2].Quantity = 55
+	if _, err := svc.Create(context.Background(), ownerA, in); err == nil {
+		t.Error("5 Sol Ring entre las dos variantes deberían superar el límite de 4")
 	}
 }

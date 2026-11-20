@@ -146,6 +146,7 @@ func (s *Service) Sync(ctx context.Context, gameCode string) (*ports.SyncRun, er
 			reject(card, describeValidation(err))
 			return nil
 		}
+		annotate(spec, card)
 		if inBatch[card.ExternalID] { // el proveedor repitió la carta
 			return nil
 		}
@@ -280,6 +281,11 @@ func (s *Service) Lookup(ctx context.Context, gameCode, query string) (*LookupRe
 		s.logger.Warn("respaldo en vivo falló", "provider", provider.Name(), "error", err)
 		return &LookupResult{Source: "catalog", ExternalError: true}, nil
 	}
+	if spec, ok := s.specs.Spec(gameCode); ok {
+		for i := range found {
+			annotate(spec, &found[i])
+		}
+	}
 	order := make([]string, 0)
 	seen := map[string]bool{}
 	for _, c := range found {
@@ -332,10 +338,18 @@ func (s *Service) Import(ctx context.Context, gameCode, externalID string) (*dom
 	if err := spec.ValidateCard(card); err != nil {
 		return nil, err
 	}
+	annotate(spec, card)
 	if _, err := s.cards.UpsertSynced(ctx, []domain.Card{*card}); err != nil {
 		return nil, err
 	}
 	return s.cards.FindByExternalID(ctx, game.ID, externalID)
+}
+
+// annotate agrega los atributos derivados del GameSpec, si los tiene.
+func annotate(spec ports.GameSpec, card *domain.Card) {
+	if annotator, ok := spec.(ports.CardAnnotator); ok {
+		annotator.Annotate(card)
+	}
 }
 
 func groupByName(names []string, prints []domain.Card) []CardGroup {

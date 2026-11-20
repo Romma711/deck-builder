@@ -56,25 +56,65 @@ func (MTGSpec) ValidateCard(card *domain.Card) error {
 	return c.fail()
 }
 
-// ValidateDeck: máximo 4 copias por nombre, 1 en formatos singleton (básicas exentas).
+// Annotate agrega las marcas de Commander/Brawl (elegibilidad, partner,
+// copias permitidas) que usa el front. Se recalculan al validar.
+func (MTGSpec) Annotate(card *domain.Card) { annotateMTG(card) }
+
+// ValidateDeck: máximo 4 copias por nombre, 1 en formatos singleton (básicas
+// exentas, y las cartas que permiten más copias por su texto). En Commander y
+// Brawl, además: comandante elegible, partner válido, identidad de color y el
+// comandante cuenta como una copia más.
 func (MTGSpec) ValidateDeck(deck *domain.Deck, format *domain.Format) error {
 	limit := 4
 	if format != nil && mtgSingletonFormats[format.Code] {
 		limit = 1
 	}
 
-	quantities := map[string]int{}
-	for _, entry := range deck.Cards {
-		quantities[entry.Card.Name] += entry.Quantity
+	type copies struct {
+		card mtgCard
+		qty  int
+	}
+	quantities := map[string]*copies{}
+	order := []string{}
+	count := func(card *domain.Card, qty int) {
+		if existing, ok := quantities[card.Name]; ok {
+			existing.qty += qty
+			return
+		}
+		quantities[card.Name] = &copies{card: viewMTG(card), qty: qty}
+		order = append(order, card.Name)
+	}
+	for i := range deck.Cards {
+		count(&deck.Cards[i].Card, deck.Cards[i].Quantity)
 	}
 
 	c := newErrorCollector()
-	for name, qty := range quantities {
-		if mtgBasicLands[name] {
+	commanderFormat := format != nil && (format.Code == "commander" || format.Code == "brawl")
+	if commanderFormat {
+		// El comandante no puede repetirse entre las otras 99 (CR 903.5b).
+		for _, commander := range []*domain.Card{deck.LeaderCard, deck.PartnerCard} {
+			if commander != nil {
+				if entry, ok := quantities[commander.Name]; ok && !entry.card.isBasic() && entry.card.deckLimit() == 0 {
+					c.add("cards."+commander.Name, "is_commander")
+				}
+			}
+		}
+		validateCommander(c, deck, format.Code == "brawl")
+	}
+
+	for _, name := range order {
+		entry := quantities[name]
+		if entry.card.isBasic() {
 			continue
 		}
-		if qty > limit {
-			c.add("cards."+name, fmt.Sprintf("max=%d_copies", limit))
+		max := limit
+		if own := entry.card.deckLimit(); own == unlimitedCopies {
+			continue
+		} else if own > 0 {
+			max = own
+		}
+		if entry.qty > max {
+			c.add("cards."+name, fmt.Sprintf("max=%d_copies", max))
 		}
 	}
 	return c.fail()

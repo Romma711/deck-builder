@@ -14,12 +14,20 @@ type CardFilter struct {
 	Offset   int
 }
 
+// CardKey es la identidad de una carta dentro de un juego.
+type CardKey struct {
+	Name, SerialSet, Variant string
+}
+
 // CardRepository gestiona el catálogo de cartas normalizado.
 type CardRepository interface {
 	// Upsert inserta la carta si no existe (identidad: game_id + name +
 	// serial_set) y devuelve siempre el registro persistido con su ID.
 	Upsert(ctx context.Context, card *domain.Card) (*domain.Card, error)
 	FindByID(ctx context.Context, id string) (*domain.Card, error)
+	// FindByIdentities devuelve las cartas del catálogo con esas identidades
+	// (nombre + serial_set + variant); las que no existen no vienen.
+	FindByIdentities(ctx context.Context, gameID string, keys []CardKey) ([]domain.Card, error)
 	// FindByExternalID busca por el id del proveedor; domain.ErrNotFound si no está.
 	FindByExternalID(ctx context.Context, gameID, externalID string) (*domain.Card, error)
 	Find(ctx context.Context, filter CardFilter) ([]domain.Card, int, error) // cards, total

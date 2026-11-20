@@ -143,6 +143,37 @@ func (r *CardRepository) FindByExternalID(ctx context.Context, gameID, externalI
 	return cardModelToDomain(model)
 }
 
+// FindByIdentities trae las cartas de un mazo en una sola consulta (tupla IN).
+func (r *CardRepository) FindByIdentities(ctx context.Context, gameID string, keys []ports.CardKey) ([]domain.Card, error) {
+	gid, err := toUUID(gameID)
+	if err != nil {
+		return nil, err
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	tuples := make([][]any, len(keys))
+	for i, k := range keys {
+		tuples[i] = []any{k.Name, k.SerialSet, k.Variant}
+	}
+	var models []CardModel
+	err = r.db.WithContext(ctx).
+		Where("game_id = ? AND (name, serial_set, variant) IN ?", gid, tuples).
+		Find(&models).Error
+	if err != nil {
+		return nil, fmt.Errorf("buscar cartas por identidad: %w", err)
+	}
+	cards := make([]domain.Card, 0, len(models))
+	for _, m := range models {
+		card, err := cardModelToDomain(m)
+		if err != nil {
+			return nil, err
+		}
+		cards = append(cards, *card)
+	}
+	return cards, nil
+}
+
 func (r *CardRepository) CountSynced(ctx context.Context, gameID string) (int, error) {
 	gid, err := toUUID(gameID)
 	if err != nil {

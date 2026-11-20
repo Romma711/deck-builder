@@ -45,8 +45,10 @@ func RegisterDeckRoutes(rg *gin.RouterGroup, svc *deckapp.Service, tokens ports.
 // lo valida el GameSpec correspondiente en la capa de aplicación.
 
 type cardRequest struct {
-	Name       string         `json:"name" validate:"required,min=1,max=100"`
-	SerialSet  string         `json:"serial_set" validate:"required,min=1,max=50"`
+	Name      string `json:"name" validate:"required,min=1,max=100"`
+	SerialSet string `json:"serial_set" validate:"required,min=1,max=50"`
+	// Variant distingue artes con el mismo número de colección ("" = la única).
+	Variant    string         `json:"variant" validate:"omitempty,max=50"`
 	Image      string         `json:"image" validate:"required,url"`
 	Attributes map[string]any `json:"attributes" validate:"required"`
 }
@@ -73,6 +75,7 @@ type cardResponse struct {
 	ID         string         `json:"id,omitempty"`
 	Name       string         `json:"name"`
 	SerialSet  string         `json:"serial_set"`
+	Variant    string         `json:"variant,omitempty"`
 	Image      string         `json:"image"`
 	Attributes map[string]any `json:"attributes"`
 }
@@ -113,6 +116,7 @@ func newCardResponse(card *domain.Card) *cardResponse {
 		ID:         card.ID,
 		Name:       card.Name,
 		SerialSet:  card.SerialSet,
+		Variant:    card.Variant,
 		Image:      card.Image,
 		Attributes: card.Attributes,
 	}
@@ -176,6 +180,7 @@ func (r cardRequest) toDomainCard() *domain.Card {
 	return &domain.Card{
 		Name:       r.Name,
 		SerialSet:  r.SerialSet,
+		Variant:    r.Variant,
 		Image:      r.Image,
 		Attributes: r.Attributes,
 	}

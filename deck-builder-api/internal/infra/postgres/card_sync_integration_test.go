@@ -161,3 +161,43 @@ func TestIntegration_CardRepository_RemoveStale_RespetaMazosPrivados(t *testing.
 		t.Errorf("el mazo privado perdió su carta: quantity = %d", quantity)
 	}
 }
+
+func TestIntegration_CardRepository_FindByIdentities(t *testing.T) {
+	db := setupTestDB(t)
+	repo := NewCardRepository(db)
+	ctx := context.Background()
+	mtg := gameIDByCode(t, db, "mtg")
+
+	batch := []domain.Card{
+		syncedCard(mtg, "sf-1", "Lightning Bolt", "LEA-161"),
+		syncedCard(mtg, "sf-2", "Lightning Bolt", "M10-146"),
+		syncedCard(mtg, "sf-3", "Lightning Helix", "RAV-213"),
+	}
+	if _, err := repo.UpsertSynced(ctx, batch); err != nil {
+		t.Fatal(err)
+	}
+
+	found, err := repo.FindByIdentities(ctx, mtg, []ports.CardKey{
+		{Name: "Lightning Bolt", SerialSet: "M10-146"},
+		{Name: "Lightning Helix", SerialSet: "RAV-213"},
+		{Name: "Lightning Helix", SerialSet: "LEA-161"}, // combinación inexistente
+		{Name: "Lightning Bolt", SerialSet: "M10-146", Variant: "foil"},
+	})
+	if err != nil {
+		t.Fatalf("FindByIdentities: %v", err)
+	}
+	got := map[string]bool{}
+	for _, c := range found {
+		got[c.Name+"|"+c.SerialSet] = true
+		if c.Attributes["type"] != "Instant" {
+			t.Errorf("faltan atributos en %s: %v", c.Name, c.Attributes)
+		}
+	}
+	if len(found) != 2 || !got["Lightning Bolt|M10-146"] || !got["Lightning Helix|RAV-213"] {
+		t.Errorf("esperaba solo las dos identidades exactas, vino %v", got)
+	}
+
+	if none, err := repo.FindByIdentities(ctx, mtg, nil); err != nil || len(none) != 0 {
+		t.Errorf("sin claves: %v, %v", none, err)
+	}
+}

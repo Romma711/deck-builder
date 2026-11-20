@@ -400,6 +400,7 @@ func loadCards(tx *gorm.DB, deck *domain.Deck) error {
 		GameID     string         `gorm:"column:game_id"`
 		Name       string         `gorm:"column:name"`
 		SerialSet  string         `gorm:"column:serial_set"`
+		Variant    string         `gorm:"column:variant"`
 		Image      string         `gorm:"column:image"`
 		Attributes datatypes.JSON `gorm:"column:attributes"`
 		Quantity   int            `gorm:"column:quantity"`
@@ -410,7 +411,7 @@ func loadCards(tx *gorm.DB, deck *domain.Deck) error {
 		Select("c.*, deck_cards.quantity").
 		Joins("JOIN cards AS c ON c.id = deck_cards.card_id").
 		Where("deck_cards.deck_id = ?", did).
-		Order("c.name").
+		Order("c.name, c.serial_set, c.variant").
 		Find(&rows).Error; err != nil {
 		return fmt.Errorf("cargar cartas del mazo: %w", err)
 	}
@@ -427,6 +428,7 @@ func loadCards(tx *gorm.DB, deck *domain.Deck) error {
 				GameID:     rw.GameID,
 				Name:       rw.Name,
 				SerialSet:  rw.SerialSet,
+				Variant:    rw.Variant,
 				Image:      rw.Image,
 				Attributes: attrs,
 			},
