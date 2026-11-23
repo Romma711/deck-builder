@@ -4,14 +4,16 @@ import (
 	"net/http"
 	"strconv"
 
+	catalogapp "github.com/Romma711/deck-builder/internal/app/catalog"
 	"github.com/Romma711/deck-builder/internal/domain"
 	"github.com/Romma711/deck-builder/internal/ports"
 	"github.com/gin-gonic/gin"
 )
 
 type catalogHandler struct {
-	games ports.GameRepository
-	cards ports.CardRepository
+	games   ports.GameRepository
+	cards   ports.CardRepository
+	catalog *catalogapp.Service
 }
 
 // RegisterCatalogRoutes monta el catálogo público de la API v3:
@@ -20,12 +22,24 @@ type catalogHandler struct {
 //	GET /games/:code           (un juego con sus formatos)
 //	GET /cards                 (catálogo, filtros ?game=&q=&limit=&offset=)
 //	GET /cards/:id             (una carta del catálogo)
-func RegisterCatalogRoutes(rg *gin.RouterGroup, games ports.GameRepository, cards ports.CardRepository) {
-	h := &catalogHandler{games: games, cards: cards}
+//
+// Y, para el editor (con sesión), la búsqueda agrupada por carta:
+//
+//	GET  /cards/lookup?game=&q=      (cartas con todas sus impresiones)
+//	GET  /cards/prints?game=&name=   (impresiones de una carta)
+//	POST /cards/import               (importa una impresión del respaldo en vivo)
+func RegisterCatalogRoutes(rg *gin.RouterGroup, games ports.GameRepository, cards ports.CardRepository,
+	catalog *catalogapp.Service, tokens ports.TokenService) {
+	h := &catalogHandler{games: games, cards: cards, catalog: catalog}
 
 	rg.GET("/games", h.listGames)
 	rg.GET("/games/:code", h.getGame)
 	rg.GET("/cards", h.listCards)
+	// Con sesión: solo los usa el editor, y el respaldo en vivo consulta a
+	// proveedores externos (no se expone a anónimos).
+	rg.GET("/cards/lookup", Auth(tokens), h.lookup)
+	rg.GET("/cards/prints", Auth(tokens), h.prints)
+	rg.POST("/cards/import", Auth(tokens), h.importCard)
 	rg.GET("/cards/:id", h.getCard)
 }
 
@@ -87,12 +101,22 @@ func (h *catalogHandler) getGame(c *gin.Context) {
 // --- cards ---
 
 type cardCatalogResponse struct {
-	ID         string         `json:"id"`
+	// Vacío en resultados del respaldo en vivo (aún no están en el catálogo).
+	ID         string         `json:"id,omitempty"`
 	Game       string         `json:"game"`
 	Name       string         `json:"name"`
 	SerialSet  string         `json:"serial_set"`
+	Variant    string         `json:"variant,omitempty"`
 	Image      string         `json:"image"`
 	Attributes map[string]any `json:"attributes"`
+	ExternalID string         `json:"external_id,omitempty"`
+}
+
+func newCardCatalogResponse(card *domain.Card, game string) cardCatalogResponse {
+	return cardCatalogResponse{
+		ID: card.ID, Game: game, Name: card.Name, SerialSet: card.SerialSet, Variant: card.Variant,
+		Image: card.Image, Attributes: card.Attributes, ExternalID: card.ExternalID,
+	}
 }
 
 func (h *catalogHandler) listCards(c *gin.Context) {
@@ -169,4 +193,64 @@ func (h *catalogHandler) getCard(c *gin.Context) {
 		Image:      card.Image,
 		Attributes: card.Attributes,
 	})
+}
+
+// --- búsqueda agrupada (Fase 7) ---
+
+type cardGroupResponse struct {
+	Name   string                `json:"name"`
+	Prints []cardCatalogResponse `json:"prints"`
+}
+
+func (h *catalogHandler) lookup(c *gin.Context) {
+	game := c.Query("game")
+	res, err := h.catalog.Lookup(c.Request.Context(), game, c.Query("q"))
+	if err != nil {
+		RespondError(c, err)
+		return
+	}
+	groups := make([]cardGroupResponse, 0, len(res.Groups))
+	for _, g := range res.Groups {
+		prints := make([]cardCatalogResponse, 0, len(g.Prints))
+		for i := range g.Prints {
+			prints = append(prints, newCardCatalogResponse(&g.Prints[i], game))
+		}
+		groups = append(groups, cardGroupResponse{Name: g.Name, Prints: prints})
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"data": groups,
+		"meta": gin.H{"total": len(groups), "source": res.Source, "external_error": res.ExternalError},
+	})
+}
+
+func (h *catalogHandler) prints(c *gin.Context) {
+	game := c.Query("game")
+	cards, err := h.catalog.Prints(c.Request.Context(), game, c.Query("name"))
+	if err != nil {
+		RespondError(c, err)
+		return
+	}
+	items := make([]cardCatalogResponse, 0, len(cards))
+	for i := range cards {
+		items = append(items, newCardCatalogResponse(&cards[i], game))
+	}
+	c.JSON(http.StatusOK, gin.H{"data": items, "meta": gin.H{"total": len(items)}})
+}
+
+type importRequest struct {
+	Game       string `json:"game" validate:"required"`
+	ExternalID string `json:"external_id" validate:"required,max=100"`
+}
+
+func (h *catalogHandler) importCard(c *gin.Context) {
+	var req importRequest
+	if !bind(c, &req) {
+		return
+	}
+	card, err := h.catalog.Import(c.Request.Context(), req.Game, req.ExternalID)
+	if err != nil {
+		RespondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, newCardCatalogResponse(card, req.Game))
 }

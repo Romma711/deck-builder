@@ -423,3 +423,47 @@ func TestIntegration_DeckRepository_CRUD(t *testing.T) {
 		t.Errorf("deck_cards quedó con %d huérfanos tras el delete", leftover)
 	}
 }
+
+// Dos artes con el mismo número de colección vuelven como entradas
+// distintas y cada una con su variante.
+func TestIntegration_DeckRepository_ConservaLaVariante(t *testing.T) {
+	db := setupTestDB(t)
+	ctx := context.Background()
+	user := sampleUser()
+	if err := NewUserRepository(db).Create(ctx, user); err != nil {
+		t.Fatalf("preparar usuario: %v", err)
+	}
+	cardRepo := NewCardRepository(db)
+	repo := NewDeckRepository(db)
+	gameID := gameIDByCode(t, db, "mtg")
+
+	upsert := func(variant string) *domain.Card {
+		card, err := cardRepo.Upsert(ctx, &domain.Card{
+			GameID: gameID, Name: "Sol Ring", SerialSet: "SLD-1", Variant: variant,
+			Image:      "https://example.com/s.png",
+			Attributes: map[string]any{"colors": []any{"Colorless"}, "mana_value": 1.0, "type": "Artifact"},
+		})
+		if err != nil {
+			t.Fatalf("Upsert %q: %v", variant, err)
+		}
+		return card
+	}
+	normal, alt := upsert(""), upsert("borderless")
+
+	now := time.Now().UTC()
+	deck := &domain.Deck{
+		OwnerID: user.ID, GameID: gameID, GameCode: "mtg", Name: "Variantes", DeckSize: 2, Format: "modern",
+		Cards:     []domain.CardEntry{{Card: *normal, Quantity: 1}, {Card: *alt, Quantity: 1}},
+		CreatedAt: now, UpdatedAt: now,
+	}
+	if err := repo.Create(ctx, deck); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	found, err := repo.FindByID(ctx, deck.ID)
+	if err != nil {
+		t.Fatalf("FindByID: %v", err)
+	}
+	if len(found.Cards) != 2 || found.Cards[0].Card.Variant != "" || found.Cards[1].Card.Variant != "borderless" {
+		t.Errorf("cards = %+v, esperaba la normal y la borderless, en ese orden", found.Cards)
+	}
+}

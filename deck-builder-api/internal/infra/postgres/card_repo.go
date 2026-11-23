@@ -24,8 +24,9 @@ func NewCardRepository(db *gorm.DB) *CardRepository {
 	return &CardRepository{db: db}
 }
 
-// Upsert: identidad = (game_id, name, serial_set). Si existe, devuelve el
-// registro persistido SIN pisar los atributos (el catálogo es autoritativo).
+// Upsert: identidad = (game_id, name, serial_set, variant). Si existe,
+// devuelve el registro persistido SIN pisar los atributos (el catálogo es
+// autoritativo). Lo usan las cartas creadas a mano desde el editor.
 func (r *CardRepository) Upsert(ctx context.Context, card *domain.Card) (*domain.Card, error) {
 	gameID, err := toUUID(card.GameID)
 	if err != nil {
@@ -42,6 +43,7 @@ func (r *CardRepository) Upsert(ctx context.Context, card *domain.Card) (*domain
 		GameID:     gameID,
 		Name:       card.Name,
 		SerialSet:  card.SerialSet,
+		Variant:    card.Variant,
 		Image:      card.Image,
 		Attributes: attrs,
 	}
@@ -49,7 +51,7 @@ func (r *CardRepository) Upsert(ctx context.Context, card *domain.Card) (*domain
 	// ON CONFLICT sobre la identidad: si ya existe, no hacemos nada y
 	// devolvemos la fila existente.
 	err = r.db.WithContext(ctx).Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "game_id"}, {Name: "name"}, {Name: "serial_set"}},
+		Columns:   []clause.Column{{Name: "game_id"}, {Name: "name"}, {Name: "serial_set"}, {Name: "variant"}},
 		DoNothing: true,
 	}).Create(&model).Error
 	if err != nil {
@@ -59,7 +61,7 @@ func (r *CardRepository) Upsert(ctx context.Context, card *domain.Card) (*domain
 	// Recuperamos la fila real (puede ser la existente, con su ID original).
 	var persisted CardModel
 	if err := r.db.WithContext(ctx).
-		Where("game_id = ? AND name = ? AND serial_set = ?", gameID, card.Name, card.SerialSet).
+		Where("game_id = ? AND name = ? AND serial_set = ? AND variant = ?", gameID, card.Name, card.SerialSet, card.Variant).
 		First(&persisted).Error; err != nil {
 		return nil, fmt.Errorf("recuperar carta tras upsert: %w", err)
 	}
@@ -131,14 +133,19 @@ func cardModelToDomain(model CardModel) (*domain.Card, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &domain.Card{
+	card := &domain.Card{
 		ID:         model.ID.String(),
 		GameID:     model.GameID.String(),
 		Name:       model.Name,
 		SerialSet:  model.SerialSet,
+		Variant:    model.Variant,
 		Image:      model.Image,
 		Attributes: attrs,
-	}, nil
+	}
+	if model.ExternalID != nil {
+		card.ExternalID = *model.ExternalID
+	}
+	return card, nil
 }
 
 func escapeLike(s string) string {

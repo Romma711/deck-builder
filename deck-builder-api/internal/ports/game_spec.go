@@ -24,3 +24,11 @@ type GameSpec interface {
 	// y presencia de líder si RequiresLeader.
 	ValidateDeck(deck *domain.Deck, format *domain.Format) error
 }
+
+// CardAnnotator es opcional: un GameSpec que lo implementa agrega a las
+// cartas del proveedor atributos derivados para el front (p. ej. si una carta
+// de Magic puede ser comandante). Son solo informativos: ValidateDeck los
+// recalcula y no confía en lo que llega del cliente.
+type CardAnnotator interface {
+	Annotate(card *domain.Card)
+}

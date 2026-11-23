@@ -262,3 +262,12 @@ func TestOnePiece_LiderDebeSerTipoLeader(t *testing.T) {
 		t.Errorf("líder válido rechazado: %v", err)
 	}
 }
+
+func TestMTG_ValidateCard_Batalla(t *testing.T) {
+	battle := &domain.Card{Name: "Invasion of Zendikar", Attributes: map[string]any{
+		"type": "Battle", "colors": []string{"Green"}, "mana_value": 4.0,
+	}}
+	if err := (MTGSpec{}).ValidateCard(battle); err != nil {
+		t.Errorf("una Batalla es un tipo legal: %v", err)
+	}
+}

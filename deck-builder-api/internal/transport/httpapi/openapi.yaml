@@ -272,6 +272,82 @@ paths:
                     items: {$ref: "#/components/schemas/Card"}
                   meta: {$ref: "#/components/schemas/PagedMeta"}
 
+  /api/v3/cards/lookup:
+    get:
+      tags: [catálogo]
+      summary: Búsqueda agrupada por carta, con todas sus impresiones (editor)
+      description: >
+        Busca en el catálogo propio. Si no hay coincidencias y el juego tiene
+        respaldo en vivo, consulta al proveedor externo: esas impresiones no
+        tienen `id` hasta importarlas con `POST /cards/import`.
+      parameters:
+        - {name: game, in: query, required: true, schema: {type: string}}
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 2}}
+      responses:
+        "200":
+          description: Cartas agrupadas (máximo 20)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: "#/components/schemas/CardGroup"}
+                  meta:
+                    type: object
+                    properties:
+                      total: {type: integer}
+                      source: {type: string, enum: [catalog, external]}
+                      external_error: {type: boolean}
+        "400": {$ref: "#/components/responses/ValidationError"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v3/cards/prints:
+    get:
+      tags: [catálogo]
+      summary: Todas las impresiones de una carta por nombre exacto
+      parameters:
+        - {name: game, in: query, required: true, schema: {type: string}}
+        - {name: name, in: query, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Impresiones, las más nuevas primero
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: "#/components/schemas/Card"}
+                  meta: {$ref: "#/components/schemas/ListMeta"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v3/cards/import:
+    post:
+      tags: [catálogo]
+      summary: Importar al catálogo una impresión del respaldo en vivo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game, external_id]
+              properties:
+                game: {type: string}
+                external_id: {type: string}
+      responses:
+        "200":
+          description: Carta guardada (o la existente, si ya estaba)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Card"}
+        "400": {$ref: "#/components/responses/ValidationError"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
   /api/v3/cards/{id}:
     get:
       tags: [catálogo]
@@ -813,11 +889,22 @@ components:
         game: {type: string, example: mtg}
         name: {type: string, example: Lightning Bolt}
         serial_set: {type: string, example: "LEB-161"}
+        variant: {type: string, description: "Arte alternativo/paralelo; ausente = impresión normal"}
         image: {type: string, format: uri}
         attributes:
           type: object
           additionalProperties: true
           example: {mana_cost: "{R}", mana_value: 1, type: Instant}
+        external_id: {type: string, description: "Id en el proveedor externo (p. ej. Scryfall)"}
+
+    CardGroup:
+      type: object
+      description: Una carta (por nombre) con todas sus impresiones
+      properties:
+        name: {type: string}
+        prints:
+          type: array
+          items: {$ref: "#/components/schemas/Card"}
 
     CardInput:
       type: object
@@ -825,6 +912,7 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         serial_set: {type: string, minLength: 1, maxLength: 50}
+        variant: {type: string, maxLength: 50, description: "Arte alternativo/paralelo con el mismo número; ausente = impresión normal"}
         image: {type: string, format: uri}
         attributes:
           type: object

@@ -223,6 +223,11 @@ func (s *Service) validate(ctx context.Context, ownerID string, in DeckInput) (*
 		UpdatedAt:   s.now(),
 	}
 
+	// Las reglas se evalúan con los datos del catálogo, no con los del cliente.
+	if err := s.useCatalogData(ctx, deck); err != nil {
+		return nil, err
+	}
+
 	// Valida TODAS las cartas (líder, partner y mazo) contra el spec.
 	if err := validateAllCards(spec, deck); err != nil {
 		return nil, err
@@ -241,6 +246,43 @@ func (s *Service) validate(ctx context.Context, ownerID string, in DeckInput) (*
 	}
 
 	return deck, nil
+}
+
+// useCatalogData reemplaza atributos e imagen de las cartas que ya están en
+// el catálogo por los guardados: el cliente no puede, por ejemplo, cambiarle
+// la identidad de color a una carta para meterla en un mazo de Commander. Las
+// cartas que no están (hechas a mano) se validan con lo que manda el cliente.
+func (s *Service) useCatalogData(ctx context.Context, deck *domain.Deck) error {
+	cards := []*domain.Card{}
+	if deck.LeaderCard != nil {
+		cards = append(cards, deck.LeaderCard)
+	}
+	if deck.PartnerCard != nil {
+		cards = append(cards, deck.PartnerCard)
+	}
+	for i := range deck.Cards {
+		cards = append(cards, &deck.Cards[i].Card)
+	}
+
+	keys := make([]ports.CardKey, 0, len(cards))
+	for _, card := range cards {
+		keys = append(keys, ports.CardKey{Name: card.Name, SerialSet: card.SerialSet, Variant: card.Variant})
+	}
+	found, err := s.cards.FindByIdentities(ctx, deck.GameID, keys)
+	if err != nil {
+		return err
+	}
+	catalog := make(map[ports.CardKey]domain.Card, len(found))
+	for _, card := range found {
+		catalog[ports.CardKey{Name: card.Name, SerialSet: card.SerialSet, Variant: card.Variant}] = card
+	}
+	for _, card := range cards {
+		if stored, ok := catalog[ports.CardKey{Name: card.Name, SerialSet: card.SerialSet, Variant: card.Variant}]; ok {
+			card.Attributes = stored.Attributes
+			card.Image = stored.Image
+		}
+	}
+	return nil
 }
 
 // countCards suma las copias del mazo y, si el juego lo indica, líder y partner.
@@ -330,8 +372,8 @@ func (s *Service) resolveCards(ctx context.Context, deck *domain.Deck) error {
 		deck.PartnerCard = resolved
 	}
 
-	// Deduplicamos por identidad de catálogo (nombre + set) sumando cantidad.
-	type key struct{ name, serialSet string }
+	// Deduplicamos por identidad de catálogo (nombre + set + variante) sumando cantidad.
+	type key struct{ name, serialSet, variant string }
 	merged := map[key]*domain.CardEntry{}
 	order := []key{}
 
@@ -344,7 +386,7 @@ func (s *Service) resolveCards(ctx context.Context, deck *domain.Deck) error {
 		}
 		entry.Card = *resolved
 
-		k := key{resolved.Name, resolved.SerialSet}
+		k := key{resolved.Name, resolved.SerialSet, resolved.Variant}
 		if existing, exists := merged[k]; exists {
 			existing.Quantity += entry.Quantity
 			continue
