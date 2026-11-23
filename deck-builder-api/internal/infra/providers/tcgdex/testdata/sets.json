@@ -1,0 +1,246 @@
+{
+ "data": {
+  "sets": [
+   {
+    "id": "base1",
+    "name": "Base Set",
+    "serie": {
+     "id": "base",
+     "name": "Base"
+    },
+    "releaseDate": "1999-01-09",
+    "cardCount": {
+     "official": 102
+    }
+   },
+   {
+    "id": "ex11",
+    "name": "Delta Species",
+    "serie": {
+     "id": "ex",
+     "name": "EX"
+    },
+    "releaseDate": "2005-10-31",
+    "cardCount": {
+     "official": 113
+    }
+   },
+   {
+    "id": "ex16",
+    "name": "Power Keepers",
+    "serie": {
+     "id": "ex",
+     "name": "EX"
+    },
+    "releaseDate": "2007-02-17",
+    "cardCount": {
+     "official": 108
+    }
+   },
+   {
+    "id": "pop8",
+    "name": "POP Series 8",
+    "serie": {
+     "id": "pop",
+     "name": "POP"
+    },
+    "releaseDate": "2008-09-01",
+    "cardCount": {
+     "official": 17
+    }
+   },
+   {
+    "id": "tk-hs-r",
+    "name": "HS trainer Kit (Raichu)",
+    "serie": {
+     "id": "tk",
+     "name": "Trainer kits"
+    },
+    "releaseDate": "2010-05-01",
+    "cardCount": {
+     "official": 30
+    }
+   },
+   {
+    "id": "bw5",
+    "name": "Dark Explorers",
+    "serie": {
+     "id": "bw",
+     "name": "Black & White"
+    },
+    "releaseDate": "2012-05-09",
+    "cardCount": {
+     "official": 108
+    }
+   },
+   {
+    "id": "bw7",
+    "name": "Boundaries Crossed",
+    "serie": {
+     "id": "bw",
+     "name": "Black & White"
+    },
+    "releaseDate": "2012-11-07",
+    "cardCount": {
+     "official": 149
+    }
+   },
+   {
+    "id": "xy3",
+    "name": "Furious Fists",
+    "serie": {
+     "id": "xy",
+     "name": "XY"
+    },
+    "releaseDate": "2014-08-13",
+    "cardCount": {
+     "official": 111
+    }
+   },
+   {
+    "id": "tk-sm-r",
+    "name": "SM trainer Kit (Alolan Raichu)",
+    "serie": {
+     "id": "tk",
+     "name": "Trainer kits"
+    },
+    "releaseDate": "2017-04-21",
+    "cardCount": {
+     "official": 30
+    }
+   },
+   {
+    "id": "sm7.5",
+    "name": "Dragon Majesty",
+    "serie": {
+     "id": "sm",
+     "name": "Sun & Moon"
+    },
+    "releaseDate": "2018-09-07",
+    "cardCount": {
+     "official": 70
+    }
+   },
+   {
+    "id": "sm12",
+    "name": "Cosmic Eclipse",
+    "serie": {
+     "id": "sm",
+     "name": "Sun & Moon"
+    },
+    "releaseDate": "2019-11-01",
+    "cardCount": {
+     "official": 236
+    }
+   },
+   {
+    "id": "cel25",
+    "name": "Celebrations",
+    "serie": {
+     "id": "swsh",
+     "name": "Sword & Shield"
+    },
+    "releaseDate": "2021-10-08",
+    "cardCount": {
+     "official": 25
+    }
+   },
+   {
+    "id": "swsh10",
+    "name": "Astral Radiance",
+    "serie": {
+     "id": "swsh",
+     "name": "Sword & Shield"
+    },
+    "releaseDate": "2022-05-27",
+    "cardCount": {
+     "official": 189
+    }
+   },
+   {
+    "id": "sv01",
+    "name": "Scarlet & Violet",
+    "serie": {
+     "id": "sv",
+     "name": "Scarlet & Violet"
+    },
+    "releaseDate": "2023-03-31",
+    "cardCount": {
+     "official": 198
+    }
+   },
+   {
+    "id": "sv04.5",
+    "name": "Paldean Fates",
+    "serie": {
+     "id": "sv",
+     "name": "Scarlet & Violet"
+    },
+    "releaseDate": "2024-01-26",
+    "cardCount": {
+     "official": 91
+    }
+   },
+   {
+    "id": "sv05",
+    "name": "Temporal Forces",
+    "serie": {
+     "id": "sv",
+     "name": "Scarlet & Violet"
+    },
+    "releaseDate": "2024-03-22",
+    "cardCount": {
+     "official": 162
+    }
+   },
+   {
+    "id": "sv09",
+    "name": "Journey Together",
+    "serie": {
+     "id": "sv",
+     "name": "Scarlet & Violet"
+    },
+    "releaseDate": "2025-03-28",
+    "cardCount": {
+     "official": 159
+    }
+   },
+   {
+    "id": "sv10",
+    "name": "Destined Rivals",
+    "serie": {
+     "id": "sv",
+     "name": "Scarlet & Violet"
+    },
+    "releaseDate": "2025-05-30",
+    "cardCount": {
+     "official": 182
+    }
+   },
+   {
+    "id": "A3b",
+    "name": "Eevee Grove",
+    "serie": {
+     "id": "tcgp",
+     "name": "Pokémon TCG Pocket"
+    },
+    "releaseDate": "2025-06-26",
+    "cardCount": {
+     "official": 69
+    }
+   },
+   {
+    "id": "me01",
+    "name": "Mega Evolution",
+    "serie": {
+     "id": "me",
+     "name": "Mega Evolution"
+    },
+    "releaseDate": "2025-09-26",
+    "cardCount": {
+     "official": 132
+    }
+   }
+  ]
+ }
+}

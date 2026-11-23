@@ -908,12 +908,12 @@ components:
 
     CardInput:
       type: object
-      required: [name, serial_set, image, attributes]
+      required: [name, serial_set, attributes]
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         serial_set: {type: string, minLength: 1, maxLength: 50}
         variant: {type: string, maxLength: 50, description: "Arte alternativo/paralelo con el mismo número; ausente = impresión normal"}
-        image: {type: string, format: uri}
+        image: {type: string, format: uri, description: "Vacía o ausente si el proveedor no tiene imagen de la carta"}
         attributes:
           type: object
           additionalProperties: true

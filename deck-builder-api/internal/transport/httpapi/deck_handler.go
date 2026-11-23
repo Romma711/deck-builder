@@ -49,7 +49,7 @@ type cardRequest struct {
 	SerialSet string `json:"serial_set" validate:"required,min=1,max=50"`
 	// Variant distingue artes con el mismo número de colección ("" = la única).
 	Variant    string         `json:"variant" validate:"omitempty,max=50"`
-	Image      string         `json:"image" validate:"required,url"`
+	Image      string         `json:"image" validate:"omitempty,url"` // hay cartas sin imagen en el proveedor
 	Attributes map[string]any `json:"attributes" validate:"required"`
 }
 

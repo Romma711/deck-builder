@@ -138,12 +138,17 @@ func TestPokemon_ValidateCard(t *testing.T) {
 		attrs map[string]any
 		ok    bool
 	}{
-		{"pokémon válida", map[string]any{"kind": "pokemon", "hp": 120.0, "energy_type": "Lightning"}, true},
+		{"pokémon válida", map[string]any{"kind": "pokemon", "hp": 120.0, "types": []any{"Lightning"}}, true},
+		{"fairy (XY)", map[string]any{"kind": "pokemon", "hp": 90.0, "types": []any{"Fairy"}}, true},
+		{"dos tipos", map[string]any{"kind": "pokemon", "hp": 70.0, "types": []any{"Water", "Grass"}}, true},
+		{"hp alto, sin tope", map[string]any{"kind": "pokemon", "hp": 380.0, "types": []any{"Water"}}, true},
 		{"trainer sin hp", map[string]any{"kind": "trainer"}, true},
-		{"energy sin hp", map[string]any{"kind": "energy", "energy_type": "Fire"}, true},
-		{"hp fuera de rango", map[string]any{"kind": "pokemon", "hp": 400.0, "energy_type": "Water"}, false},
+		{"energy sin hp", map[string]any{"kind": "energy", "energy_kind": "basic"}, true},
+		{"hp cero", map[string]any{"kind": "pokemon", "hp": 0.0, "types": []any{"Water"}}, false},
+		{"tres tipos", map[string]any{"kind": "pokemon", "hp": 60.0, "types": []any{"Water", "Grass", "Fire"}}, false},
+		{"tipo inválido", map[string]any{"kind": "pokemon", "hp": 60.0, "types": []any{"Rayo"}}, false},
 		{"kind inválido", map[string]any{"kind": "amuleto"}, false},
-		{"pokemon sin energy_type", map[string]any{"kind": "pokemon", "hp": 60.0}, false},
+		{"pokemon sin tipos", map[string]any{"kind": "pokemon", "hp": 60.0}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -163,7 +168,7 @@ func TestPokemon_EnergiasExentasDeLimite(t *testing.T) {
 	format := &domain.Format{Code: "standard"}
 
 	deck := &domain.Deck{Cards: []domain.CardEntry{
-		{Card: domain.Card{Name: "Pikachu", Attributes: map[string]any{"kind": "pokemon"}}, Quantity: 4},
+		{Card: domain.Card{Name: "Pikachu", Attributes: map[string]any{"kind": "pokemon", "stage": "Basic"}}, Quantity: 4},
 		{Card: domain.Card{Name: "Lightning Energy", Attributes: map[string]any{"kind": "energy"}}, Quantity: 20},
 	}}
 	if err := spec.ValidateDeck(deck, format); err != nil {

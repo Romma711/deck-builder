@@ -23,6 +23,7 @@ import (
 	"github.com/Romma711/deck-builder/internal/app/gamespec"
 	"github.com/Romma711/deck-builder/internal/infra/postgres"
 	"github.com/Romma711/deck-builder/internal/infra/providers/scryfall"
+	"github.com/Romma711/deck-builder/internal/infra/providers/tcgdex"
 	"github.com/Romma711/deck-builder/internal/ports"
 	"github.com/joho/godotenv"
 )
@@ -62,6 +63,7 @@ func run() error {
 	}
 	providers := []ports.CardProvider{
 		scryfall.New(os.Getenv("SCRYFALL_BASE_URL"), os.Getenv("SCRYFALL_USER_AGENT")),
+		tcgdex.New(os.Getenv("TCGDEX_BASE_URL"), os.Getenv("TCGDEX_USER_AGENT")),
 	}
 	svc := catalog.NewService(
 		postgres.NewGameRepository(db), postgres.NewCardRepository(db),
