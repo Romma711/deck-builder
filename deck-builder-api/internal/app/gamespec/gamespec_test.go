@@ -228,12 +228,17 @@ func TestOnePiece_ValidateCard(t *testing.T) {
 		attrs map[string]any
 		ok    bool
 	}{
-		{"líder válido", map[string]any{"card_type": "Leader", "life": 5.0}, true},
-		{"personaje válido", map[string]any{"card_type": "Character", "power": 5000.0}, true},
-		{"evento sin power", map[string]any{"card_type": "Event"}, true},
-		{"líder sin life", map[string]any{"card_type": "Leader"}, false},
-		{"personaje sin power", map[string]any{"card_type": "Character"}, false},
-		{"card_type inválido", map[string]any{"card_type": "Ship"}, false},
+		{"líder válido", map[string]any{"card_type": "Leader", "life": 5.0, "colors": []any{"Red"}}, true},
+		{"líder de dos colores", map[string]any{"card_type": "Leader", "life": 4.0, "colors": []any{"Green", "Red"}}, true},
+		{"personaje válido", map[string]any{"card_type": "Character", "power": 5000.0, "colors": []any{"Blue"}}, true},
+		{"personaje de 13000", map[string]any{"card_type": "Character", "power": 13000.0, "colors": []any{"Red"}}, true},
+		{"personaje sin power", map[string]any{"card_type": "Character", "colors": []any{"Red"}}, true},
+		{"evento sin power", map[string]any{"card_type": "Event", "colors": []any{"Red"}}, true},
+		{"líder sin life", map[string]any{"card_type": "Leader", "colors": []any{"Red"}}, false},
+		{"líder con vida 5000 (error del proveedor)", map[string]any{"card_type": "Leader", "life": 5000.0, "colors": []any{"Blue"}}, false},
+		{"sin colores", map[string]any{"card_type": "Event"}, false},
+		{"color inválido (Character)", map[string]any{"card_type": "Event", "colors": []any{"Character"}}, false},
+		{"card_type inválido", map[string]any{"card_type": "Ship", "colors": []any{"Red"}}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -252,17 +257,17 @@ func TestOnePiece_LiderDebeSerTipoLeader(t *testing.T) {
 	spec := OnePieceSpec{}
 	format := &domain.Format{Code: "standard", RequiresLeader: true}
 
-	deck := &domain.Deck{LeaderCard: card(map[string]any{"card_type": "Character", "power": 1000.0})}
+	deck := &domain.Deck{LeaderCard: card(map[string]any{"card_type": "Character", "power": 1000.0, "colors": []any{"Red"}})}
 	err := spec.ValidateDeck(deck, format)
 	var ve *domain.ValidationError
 	if !errors.As(err, &ve) {
 		t.Fatalf("esperaba *domain.ValidationError, obtuve %v", err)
 	}
-	if ve.Details["leader.card_type"] == "" {
-		t.Errorf("detalles = %v, esperaba leader.card_type", ve.Details)
+	if ve.Details["leader"] != "not_a_leader" {
+		t.Errorf("detalles = %v, esperaba leader: not_a_leader", ve.Details)
 	}
 
-	deck.LeaderCard = card(map[string]any{"card_type": "Leader", "life": 5.0})
+	deck.LeaderCard = card(map[string]any{"card_type": "Leader", "life": 5.0, "colors": []any{"Red"}})
 	if err := spec.ValidateDeck(deck, format); err != nil {
 		t.Errorf("líder válido rechazado: %v", err)
 	}

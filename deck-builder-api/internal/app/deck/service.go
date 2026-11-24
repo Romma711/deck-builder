@@ -194,11 +194,22 @@ func (s *Service) validate(ctx context.Context, ownerID string, in DeckInput) (*
 		}
 	}
 
-	// Líder obligatorio según el formato.
+	// Líder obligatorio según el formato; y sin líder ni partner si el formato
+	// no los usa (si no, en Magic sumarían al tamaño de un mazo de Standard).
 	if format.RequiresLeader && in.Leader == nil {
 		return nil, &domain.ValidationError{
 			Details: map[string]string{"leader": "required_for_" + format.Code},
 		}
+	}
+	if !format.RequiresLeader && (in.Leader != nil || in.Partner != nil) {
+		details := map[string]string{}
+		if in.Leader != nil {
+			details["leader"] = "not_allowed_in_format"
+		}
+		if in.Partner != nil {
+			details["partner"] = "not_allowed_in_format"
+		}
+		return nil, &domain.ValidationError{Details: details}
 	}
 
 	// Estrategia del juego (Strategy): atributos de cartas y reglas de mazo.

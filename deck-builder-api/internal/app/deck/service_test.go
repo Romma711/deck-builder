@@ -288,7 +288,7 @@ func testCardMTG(name string) *domain.Card {
 
 // testCardOP crea una carta válida para el spec de One Piece.
 func testCardOP(name, cardType string) *domain.Card {
-	attrs := map[string]any{"card_type": cardType}
+	attrs := map[string]any{"card_type": cardType, "colors": []string{"Red"}}
 	if cardType == "Leader" {
 		attrs["life"] = 5.0
 	} else {
@@ -485,8 +485,8 @@ func TestCreate_OnePieceLiderDebeSerTipoLeader(t *testing.T) {
 	if !errors.As(err, &ve) {
 		t.Fatalf("esperaba *domain.ValidationError, obtuve %v", err)
 	}
-	if ve.Details["leader.card_type"] == "" {
-		t.Errorf("detalles = %v, esperaba leader.card_type", ve.Details)
+	if ve.Details["leader"] != "not_a_leader" {
+		t.Errorf("detalles = %v, esperaba leader: not_a_leader", ve.Details)
 	}
 }
 
@@ -862,5 +862,19 @@ func TestCreate_VariantesNoSeDeduplican(t *testing.T) {
 	in.Cards[2].Quantity = 55
 	if _, err := svc.Create(context.Background(), ownerA, in); err == nil {
 		t.Error("5 Sol Ring entre las dos variantes deberían superar el límite de 4")
+	}
+}
+
+// Un formato sin líder no acepta líder ni partner (en Magic sumarían al tamaño).
+func TestCreate_LiderEnFormatoSinLider(t *testing.T) {
+	svc, _, _, _ := newTestService()
+	in := validInput()
+	in.Format = "standard"
+	in.DeckSize = 60
+	in.Cards = singletonCards(59)
+	_, err := svc.Create(context.Background(), ownerA, in)
+	var ve *domain.ValidationError
+	if !errors.As(err, &ve) || ve.Details["leader"] != "not_allowed_in_format" {
+		t.Fatalf("esperaba leader: not_allowed_in_format, vino %v", err)
 	}
 }

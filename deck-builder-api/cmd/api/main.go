@@ -23,6 +23,7 @@ import (
 	authinfra "github.com/Romma711/deck-builder/internal/infra/auth"
 	"github.com/Romma711/deck-builder/internal/infra/config"
 	"github.com/Romma711/deck-builder/internal/infra/postgres"
+	"github.com/Romma711/deck-builder/internal/infra/providers/optcg"
 	"github.com/Romma711/deck-builder/internal/infra/providers/scryfall"
 	"github.com/Romma711/deck-builder/internal/infra/providers/tcgdex"
 	"github.com/Romma711/deck-builder/internal/transport/httpapi"
@@ -109,6 +110,7 @@ func run() error {
 		gameRepo, cardRepo, postgres.NewCatalogSyncRepository(db), specRegistry, logger,
 		scryfall.New(os.Getenv("SCRYFALL_BASE_URL"), os.Getenv("SCRYFALL_USER_AGENT")),
 		tcgdex.New(os.Getenv("TCGDEX_BASE_URL"), os.Getenv("TCGDEX_USER_AGENT")),
+		optcg.New(os.Getenv("OPTCG_BASE_URL"), os.Getenv("OPTCG_USER_AGENT")),
 	)
 
 	deckService := deckapp.NewService(deckRepo, cardRepo, gameRepo, membershipRepo, specRegistry)
