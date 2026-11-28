@@ -136,6 +136,7 @@ func (DeckModel) TableName() string { return "decks" }
 type DeckCardModel struct {
 	DeckID   uuid.UUID `gorm:"type:uuid;primaryKey;column:deck_id"`
 	CardID   uuid.UUID `gorm:"type:uuid;primaryKey;column:card_id"`
+	Zone     string    `gorm:"type:varchar(10);primaryKey;column:zone;default:main"`
 	Quantity int       `gorm:"not null"`
 }
 

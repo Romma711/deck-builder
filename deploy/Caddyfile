@@ -3,8 +3,14 @@
 {$DOMAIN} {
 	encode zstd gzip
 
-	# Solo /api/* llega a la API: /metrics y /readyz quedan internos.
+	# Solo /api/* y /media/* llegan a la API: /metrics y /readyz quedan internos.
 	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# Imágenes de cartas que el proveedor no deja enlazar (Yu-Gi-Oh!): la API
+	# las baja la primera vez y las sirve desde su volumen.
+	handle /media/* {
 		reverse_proxy api:8080
 	}
 

@@ -189,7 +189,13 @@ func TestYuGiOh_ValidateCard(t *testing.T) {
 	}{
 		{"monstruo válido", map[string]any{"card_type": "Monster", "atk": 3000.0, "def": 2500.0}, true},
 		{"hechizo válido", map[string]any{"card_type": "Spell"}, true},
-		{"monstruo sin atk", map[string]any{"card_type": "Monster", "def": 100.0}, false},
+		// ATK "?" (YGOPRODeck manda -1): el proveedor no guarda atk y marca atk_unknown.
+		{"monstruo con ATK ?", map[string]any{"card_type": "Monster", "atk_unknown": true, "def": 100.0}, true},
+		{"link sin DEF", map[string]any{"card_type": "Monster", "monster_kind": "link", "atk": 2800.0, "link_rating": 4.0}, true},
+		{"link sin link_rating", map[string]any{"card_type": "Monster", "monster_kind": "link", "atk": 2800.0}, false},
+		{"xyz con rank", map[string]any{"card_type": "Monster", "monster_kind": "xyz", "atk": 1700.0, "def": 1400.0, "rank": 4.0}, true},
+		{"péndulo escala 13", map[string]any{"card_type": "Monster", "pendulum": true, "atk": 0.0, "def": 0.0, "scale": 13.0}, true},
+		{"escala 14", map[string]any{"card_type": "Monster", "pendulum": true, "scale": 14.0}, false},
 		{"card_type inválido", map[string]any{"card_type": "Trap Card"}, false},
 		{"atk negativo", map[string]any{"card_type": "Monster", "atk": -1.0, "def": 0.0}, false},
 	}
@@ -211,7 +217,7 @@ func TestYuGiOh_TresCopiasMax(t *testing.T) {
 	format := &domain.Format{Code: "master"}
 
 	deck := &domain.Deck{Cards: []domain.CardEntry{
-		{Card: domain.Card{Name: "Blue-Eyes White Dragon"}, Quantity: 3},
+		{Card: domain.Card{Name: "Blue-Eyes White Dragon", Attributes: map[string]any{"card_type": "Monster", "monster_kind": "normal"}}, Quantity: 3},
 	}}
 	if err := spec.ValidateDeck(deck, format); err != nil {
 		t.Errorf("deck válido rechazado: %v", err)

@@ -22,10 +22,12 @@ import (
 	orgapp "github.com/Romma711/deck-builder/internal/app/org"
 	authinfra "github.com/Romma711/deck-builder/internal/infra/auth"
 	"github.com/Romma711/deck-builder/internal/infra/config"
+	"github.com/Romma711/deck-builder/internal/infra/media"
 	"github.com/Romma711/deck-builder/internal/infra/postgres"
 	"github.com/Romma711/deck-builder/internal/infra/providers/optcg"
 	"github.com/Romma711/deck-builder/internal/infra/providers/scryfall"
 	"github.com/Romma711/deck-builder/internal/infra/providers/tcgdex"
+	"github.com/Romma711/deck-builder/internal/infra/providers/ygoprodeck"
 	"github.com/Romma711/deck-builder/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
 )
@@ -111,6 +113,7 @@ func run() error {
 		scryfall.New(os.Getenv("SCRYFALL_BASE_URL"), os.Getenv("SCRYFALL_USER_AGENT")),
 		tcgdex.New(os.Getenv("TCGDEX_BASE_URL"), os.Getenv("TCGDEX_USER_AGENT")),
 		optcg.New(os.Getenv("OPTCG_BASE_URL"), os.Getenv("OPTCG_USER_AGENT")),
+		ygoprodeck.New(os.Getenv("YGOPRODECK_BASE_URL"), os.Getenv("YGOPRODECK_USER_AGENT"), mediaBaseURL()),
 	)
 
 	deckService := deckapp.NewService(deckRepo, cardRepo, gameRepo, membershipRepo, specRegistry)
@@ -142,6 +145,18 @@ func run() error {
 	httpapi.RegisterCatalogRoutes(v3, gameRepo, cardRepo, catalogService, tokenService)
 	httpapi.RegisterDeckRoutes(v3, deckService, tokenService)
 	httpapi.RegisterOrgRoutes(v3, orgService, membershipRepo, tokenService)
+
+	// Imágenes de Yu-Gi-Oh!: se bajan de a una la primera vez y se sirven desde
+	// el disco (MEDIA_DIR; en Docker, un volumen).
+	mediaDir := os.Getenv("MEDIA_DIR")
+	if mediaDir == "" {
+		mediaDir = "media"
+	}
+	ygoImages, err := media.NewYGOImages(mediaDir, os.Getenv("YGOPRODECK_IMAGE_URL"), os.Getenv("YGOPRODECK_USER_AGENT"))
+	if err != nil {
+		return err
+	}
+	httpapi.RegisterMediaRoutes(engine, ygoImages)
 
 	// 8. Servidor con timeouts (protección contra lentitud/larga espera).
 	srv := &http.Server{
@@ -203,4 +218,13 @@ func newLogger(env string) *slog.Logger {
 		handler = slog.NewTextHandler(os.Stdout, opts)
 	}
 	return slog.New(handler)
+}
+
+// mediaBaseURL es la URL pública de /media de la API: las cartas de Yu-Gi-Oh!
+// guardan su imagen con esta base (YGOPRODeck no deja enlazar las suyas).
+func mediaBaseURL() string {
+	if v := os.Getenv("MEDIA_BASE_URL"); v != "" {
+		return v
+	}
+	return "http://localhost:8080/media"
 }

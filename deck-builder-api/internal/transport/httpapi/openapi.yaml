@@ -925,6 +925,13 @@ components:
       properties:
         card: {$ref: "#/components/schemas/CardInput"}
         quantity: {type: integer, minimum: 1, maximum: 99}
+        zone: {$ref: "#/components/schemas/DeckZone"}
+
+    DeckZone:
+      type: string
+      enum: [main, extra, side]
+      default: main
+      description: "Parte del mazo. Solo Yu-Gi-Oh! usa extra (Extra Deck) y side (Side Deck); el tamaño del formato cuenta solo main"
 
     DeckInput:
       type: object
@@ -949,6 +956,7 @@ components:
       properties:
         card: {$ref: "#/components/schemas/Card"}
         quantity: {type: integer}
+        zone: {$ref: "#/components/schemas/DeckZone"}
 
     Deck:
       type: object

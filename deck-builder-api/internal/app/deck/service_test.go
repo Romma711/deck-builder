@@ -878,3 +878,15 @@ func TestCreate_LiderEnFormatoSinLider(t *testing.T) {
 		t.Fatalf("esperaba leader: not_allowed_in_format, vino %v", err)
 	}
 }
+
+// Solo Yu-Gi-Oh! tiene Extra y Side Deck; en el resto, la parte es la principal.
+func TestCreate_PartesDelMazoSegunElJuego(t *testing.T) {
+	svc, _, _, _ := newTestService()
+	in := validInput()
+	in.Cards[0].Zone = domain.ZoneSide
+	_, err := svc.Create(context.Background(), ownerA, in)
+	var ve *domain.ValidationError
+	if !errors.As(err, &ve) || ve.Details["cards[0].zone"] != "not_allowed_in_game" {
+		t.Fatalf("Magic no tiene Side Deck en este modelo: %v", err)
+	}
+}

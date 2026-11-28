@@ -32,3 +32,10 @@ type GameSpec interface {
 type CardAnnotator interface {
 	Annotate(card *domain.Card)
 }
+
+// ZonedSpec es opcional: un juego con más partes de mazo que la principal
+// (Yu-Gi-Oh!: Extra Deck y Side Deck) devuelve las que admite. Sin
+// implementarla, el juego solo usa domain.ZoneMain.
+type ZonedSpec interface {
+	Zones() []string
+}

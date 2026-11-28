@@ -48,6 +48,10 @@ services:
       RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-40}
       RATE_LIMIT_AUTH_RPS: ${RATE_LIMIT_AUTH_RPS:-5}
       RATE_LIMIT_AUTH_BURST: ${RATE_LIMIT_AUTH_BURST:-10}
+      # URL pública de /media (imágenes de Yu-Gi-Oh! servidas por la API).
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-http://localhost:${API_PORT:-8080}/media}
+    volumes:
+      - media:/var/lib/deckbuilder/media
     ports:
       # Puerto del HOST configurable (API_PORT en .env) por si el 8080 ya está
       # ocupado por otro proyecto; dentro del contenedor siempre es 8080.
@@ -60,3 +64,4 @@ services:
 
 volumes:
   pgdata:
+  media:

@@ -24,6 +24,24 @@ type Card struct {
 
 // CardEntry es una carta del mazo con su cantidad.
 type CardEntry struct {
-	Card     Card `json:"card"`
-	Quantity int  `json:"quantity"`
+	Card     Card   `json:"card"`
+	Quantity int    `json:"quantity"`
+	Zone     string `json:"zone"` // parte del mazo: ZoneMain, ZoneExtra o ZoneSide
+}
+
+// Partes de un mazo. Casi todos los juegos usan solo el principal; Yu-Gi-Oh!
+// suma el Extra Deck y el Side Deck. El tamaño del formato cuenta solo el
+// principal.
+const (
+	ZoneMain  = "main"
+	ZoneExtra = "extra"
+	ZoneSide  = "side"
+)
+
+// EntryZone devuelve la parte de la entrada ("" = principal).
+func (e CardEntry) EntryZone() string {
+	if e.Zone == "" {
+		return ZoneMain
+	}
+	return e.Zone
 }

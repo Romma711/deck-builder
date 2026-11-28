@@ -21,7 +21,8 @@ FROM alpine:3.22
 # (p. ej. sslmode=require contra un PostgreSQL gestionado).
 # wget: lo usa el healthcheck del contenedor.
 RUN apk add --no-cache ca-certificates wget \
-    && adduser -D -u 10001 app
+    && adduser -D -u 10001 app \
+    && mkdir -p /var/lib/deckbuilder/media && chown app /var/lib/deckbuilder/media
 
 COPY --from=builder /out/api /usr/local/bin/api
 # Sincronización del catálogo de cartas (se corre aparte: docker compose run).
@@ -29,6 +30,8 @@ COPY --from=builder /out/sync /usr/local/bin/sync
 
 USER app
 ENV PORT=8080
+# Imágenes de cartas que el proveedor no deja enlazar (montar un volumen).
+ENV MEDIA_DIR=/var/lib/deckbuilder/media
 EXPOSE 8080
 
 # Sin shell: el healthcheck se define en docker-compose.yml (wget de busybox).
