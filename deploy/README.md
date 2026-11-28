@@ -191,7 +191,10 @@ docker image prune -f
 ## 6. Catálogo de cartas
 
 El catálogo se llena con el comando `sync`, que viene dentro de la imagen de la
-API. La primera vez tarda un par de minutos (Magic: ~120.000 impresiones):
+API y sincroniza los cuatro juegos: Magic (Scryfall, ~101.000 impresiones),
+Pokémon (TCGdex, ~21.000), One Piece (optcgapi, ~5.400) y Yu-Gi-Oh!
+(YGOPRODeck, ~45.000). La primera vez tarda un par de minutos; `-game mtg`
+sincroniza uno solo:
 
 ```bash
 docker compose -f docker-compose.prod.yml run --rm --entrypoint sync api
@@ -210,6 +213,14 @@ GameSpec rechaza, con su motivo, en `card_quarantine`:
 ```bash
 docker compose -f docker-compose.prod.yml exec -T db psql -U postgres -d deckbuilder -c "select status, seen, skipped, changed, quarantined, started_at from card_sync_runs order by started_at desc limit 5"
 ```
+
+**Imágenes de Yu-Gi-Oh!**: YGOPRODeck prohíbe enlazar sus imágenes (bloquea la
+IP). La API baja cada una la primera vez que alguien la ve y la guarda en el
+volumen `media`; Caddy pasa `/media/*` a la API. Las cartas guardan la URL con
+`MEDIA_BASE_URL` (= `SITE_URL/media`): si cambiás el dominio, volvé a correr el
+`sync` de Yu-Gi-Oh! (`-game yugioh`). El volumen crece hasta ~370 MB si se
+llegan a ver todas las cartas; no hace falta incluirlo en los backups (se
+vuelve a bajar solo).
 
 ## 7. Backups
 

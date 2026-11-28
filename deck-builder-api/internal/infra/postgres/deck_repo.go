@@ -404,14 +404,15 @@ func loadCards(tx *gorm.DB, deck *domain.Deck) error {
 		Image      string         `gorm:"column:image"`
 		Attributes datatypes.JSON `gorm:"column:attributes"`
 		Quantity   int            `gorm:"column:quantity"`
+		Zone       string         `gorm:"column:zone"`
 	}
 	var rows []row
 	if err := tx.
 		Table("deck_cards").
-		Select("c.*, deck_cards.quantity").
+		Select("c.*, deck_cards.quantity, deck_cards.zone").
 		Joins("JOIN cards AS c ON c.id = deck_cards.card_id").
 		Where("deck_cards.deck_id = ?", did).
-		Order("c.name, c.serial_set, c.variant").
+		Order("CASE deck_cards.zone WHEN 'main' THEN 0 WHEN 'extra' THEN 1 ELSE 2 END, c.name, c.serial_set, c.variant").
 		Find(&rows).Error; err != nil {
 		return fmt.Errorf("cargar cartas del mazo: %w", err)
 	}
@@ -433,6 +434,7 @@ func loadCards(tx *gorm.DB, deck *domain.Deck) error {
 				Attributes: attrs,
 			},
 			Quantity: rw.Quantity,
+			Zone:     rw.Zone,
 		})
 	}
 	deck.Cards = entries
@@ -512,6 +514,7 @@ func deckCardModels(deckID uuid.UUID, entries []domain.CardEntry) ([]DeckCardMod
 		models = append(models, DeckCardModel{
 			DeckID:   deckID,
 			CardID:   cid,
+			Zone:     entry.EntryZone(),
 			Quantity: entry.Quantity,
 		})
 	}

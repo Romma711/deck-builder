@@ -138,12 +138,17 @@ func TestPokemon_ValidateCard(t *testing.T) {
 		attrs map[string]any
 		ok    bool
 	}{
-		{"pokémon válida", map[string]any{"kind": "pokemon", "hp": 120.0, "energy_type": "Lightning"}, true},
+		{"pokémon válida", map[string]any{"kind": "pokemon", "hp": 120.0, "types": []any{"Lightning"}}, true},
+		{"fairy (XY)", map[string]any{"kind": "pokemon", "hp": 90.0, "types": []any{"Fairy"}}, true},
+		{"dos tipos", map[string]any{"kind": "pokemon", "hp": 70.0, "types": []any{"Water", "Grass"}}, true},
+		{"hp alto, sin tope", map[string]any{"kind": "pokemon", "hp": 380.0, "types": []any{"Water"}}, true},
 		{"trainer sin hp", map[string]any{"kind": "trainer"}, true},
-		{"energy sin hp", map[string]any{"kind": "energy", "energy_type": "Fire"}, true},
-		{"hp fuera de rango", map[string]any{"kind": "pokemon", "hp": 400.0, "energy_type": "Water"}, false},
+		{"energy sin hp", map[string]any{"kind": "energy", "energy_kind": "basic"}, true},
+		{"hp cero", map[string]any{"kind": "pokemon", "hp": 0.0, "types": []any{"Water"}}, false},
+		{"tres tipos", map[string]any{"kind": "pokemon", "hp": 60.0, "types": []any{"Water", "Grass", "Fire"}}, false},
+		{"tipo inválido", map[string]any{"kind": "pokemon", "hp": 60.0, "types": []any{"Rayo"}}, false},
 		{"kind inválido", map[string]any{"kind": "amuleto"}, false},
-		{"pokemon sin energy_type", map[string]any{"kind": "pokemon", "hp": 60.0}, false},
+		{"pokemon sin tipos", map[string]any{"kind": "pokemon", "hp": 60.0}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -163,7 +168,7 @@ func TestPokemon_EnergiasExentasDeLimite(t *testing.T) {
 	format := &domain.Format{Code: "standard"}
 
 	deck := &domain.Deck{Cards: []domain.CardEntry{
-		{Card: domain.Card{Name: "Pikachu", Attributes: map[string]any{"kind": "pokemon"}}, Quantity: 4},
+		{Card: domain.Card{Name: "Pikachu", Attributes: map[string]any{"kind": "pokemon", "stage": "Basic"}}, Quantity: 4},
 		{Card: domain.Card{Name: "Lightning Energy", Attributes: map[string]any{"kind": "energy"}}, Quantity: 20},
 	}}
 	if err := spec.ValidateDeck(deck, format); err != nil {
@@ -184,7 +189,13 @@ func TestYuGiOh_ValidateCard(t *testing.T) {
 	}{
 		{"monstruo válido", map[string]any{"card_type": "Monster", "atk": 3000.0, "def": 2500.0}, true},
 		{"hechizo válido", map[string]any{"card_type": "Spell"}, true},
-		{"monstruo sin atk", map[string]any{"card_type": "Monster", "def": 100.0}, false},
+		// ATK "?" (YGOPRODeck manda -1): el proveedor no guarda atk y marca atk_unknown.
+		{"monstruo con ATK ?", map[string]any{"card_type": "Monster", "atk_unknown": true, "def": 100.0}, true},
+		{"link sin DEF", map[string]any{"card_type": "Monster", "monster_kind": "link", "atk": 2800.0, "link_rating": 4.0}, true},
+		{"link sin link_rating", map[string]any{"card_type": "Monster", "monster_kind": "link", "atk": 2800.0}, false},
+		{"xyz con rank", map[string]any{"card_type": "Monster", "monster_kind": "xyz", "atk": 1700.0, "def": 1400.0, "rank": 4.0}, true},
+		{"péndulo escala 13", map[string]any{"card_type": "Monster", "pendulum": true, "atk": 0.0, "def": 0.0, "scale": 13.0}, true},
+		{"escala 14", map[string]any{"card_type": "Monster", "pendulum": true, "scale": 14.0}, false},
 		{"card_type inválido", map[string]any{"card_type": "Trap Card"}, false},
 		{"atk negativo", map[string]any{"card_type": "Monster", "atk": -1.0, "def": 0.0}, false},
 	}
@@ -206,7 +217,7 @@ func TestYuGiOh_TresCopiasMax(t *testing.T) {
 	format := &domain.Format{Code: "master"}
 
 	deck := &domain.Deck{Cards: []domain.CardEntry{
-		{Card: domain.Card{Name: "Blue-Eyes White Dragon"}, Quantity: 3},
+		{Card: domain.Card{Name: "Blue-Eyes White Dragon", Attributes: map[string]any{"card_type": "Monster", "monster_kind": "normal"}}, Quantity: 3},
 	}}
 	if err := spec.ValidateDeck(deck, format); err != nil {
 		t.Errorf("deck válido rechazado: %v", err)
@@ -223,12 +234,17 @@ func TestOnePiece_ValidateCard(t *testing.T) {
 		attrs map[string]any
 		ok    bool
 	}{
-		{"líder válido", map[string]any{"card_type": "Leader", "life": 5.0}, true},
-		{"personaje válido", map[string]any{"card_type": "Character", "power": 5000.0}, true},
-		{"evento sin power", map[string]any{"card_type": "Event"}, true},
-		{"líder sin life", map[string]any{"card_type": "Leader"}, false},
-		{"personaje sin power", map[string]any{"card_type": "Character"}, false},
-		{"card_type inválido", map[string]any{"card_type": "Ship"}, false},
+		{"líder válido", map[string]any{"card_type": "Leader", "life": 5.0, "colors": []any{"Red"}}, true},
+		{"líder de dos colores", map[string]any{"card_type": "Leader", "life": 4.0, "colors": []any{"Green", "Red"}}, true},
+		{"personaje válido", map[string]any{"card_type": "Character", "power": 5000.0, "colors": []any{"Blue"}}, true},
+		{"personaje de 13000", map[string]any{"card_type": "Character", "power": 13000.0, "colors": []any{"Red"}}, true},
+		{"personaje sin power", map[string]any{"card_type": "Character", "colors": []any{"Red"}}, true},
+		{"evento sin power", map[string]any{"card_type": "Event", "colors": []any{"Red"}}, true},
+		{"líder sin life", map[string]any{"card_type": "Leader", "colors": []any{"Red"}}, false},
+		{"líder con vida 5000 (error del proveedor)", map[string]any{"card_type": "Leader", "life": 5000.0, "colors": []any{"Blue"}}, false},
+		{"sin colores", map[string]any{"card_type": "Event"}, false},
+		{"color inválido (Character)", map[string]any{"card_type": "Event", "colors": []any{"Character"}}, false},
+		{"card_type inválido", map[string]any{"card_type": "Ship", "colors": []any{"Red"}}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -247,17 +263,17 @@ func TestOnePiece_LiderDebeSerTipoLeader(t *testing.T) {
 	spec := OnePieceSpec{}
 	format := &domain.Format{Code: "standard", RequiresLeader: true}
 
-	deck := &domain.Deck{LeaderCard: card(map[string]any{"card_type": "Character", "power": 1000.0})}
+	deck := &domain.Deck{LeaderCard: card(map[string]any{"card_type": "Character", "power": 1000.0, "colors": []any{"Red"}})}
 	err := spec.ValidateDeck(deck, format)
 	var ve *domain.ValidationError
 	if !errors.As(err, &ve) {
 		t.Fatalf("esperaba *domain.ValidationError, obtuve %v", err)
 	}
-	if ve.Details["leader.card_type"] == "" {
-		t.Errorf("detalles = %v, esperaba leader.card_type", ve.Details)
+	if ve.Details["leader"] != "not_a_leader" {
+		t.Errorf("detalles = %v, esperaba leader: not_a_leader", ve.Details)
 	}
 
-	deck.LeaderCard = card(map[string]any{"card_type": "Leader", "life": 5.0})
+	deck.LeaderCard = card(map[string]any{"card_type": "Leader", "life": 5.0, "colors": []any{"Red"}})
 	if err := spec.ValidateDeck(deck, format); err != nil {
 		t.Errorf("líder válido rechazado: %v", err)
 	}

@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -194,11 +195,22 @@ func (s *Service) validate(ctx context.Context, ownerID string, in DeckInput) (*
 		}
 	}
 
-	// Líder obligatorio según el formato.
+	// Líder obligatorio según el formato; y sin líder ni partner si el formato
+	// no los usa (si no, en Magic sumarían al tamaño de un mazo de Standard).
 	if format.RequiresLeader && in.Leader == nil {
 		return nil, &domain.ValidationError{
 			Details: map[string]string{"leader": "required_for_" + format.Code},
 		}
+	}
+	if !format.RequiresLeader && (in.Leader != nil || in.Partner != nil) {
+		details := map[string]string{}
+		if in.Leader != nil {
+			details["leader"] = "not_allowed_in_format"
+		}
+		if in.Partner != nil {
+			details["partner"] = "not_allowed_in_format"
+		}
+		return nil, &domain.ValidationError{Details: details}
 	}
 
 	// Estrategia del juego (Strategy): atributos de cartas y reglas de mazo.
@@ -221,6 +233,11 @@ func (s *Service) validate(ctx context.Context, ownerID string, in DeckInput) (*
 		Cards:       in.Cards,
 		CreatedAt:   s.now(),
 		UpdatedAt:   s.now(),
+	}
+
+	// Cada carta en una parte del mazo que el juego tenga.
+	if err := validateZones(spec, deck); err != nil {
+		return nil, err
 	}
 
 	// Las reglas se evalúan con los datos del catálogo, no con los del cliente.
@@ -285,11 +302,32 @@ func (s *Service) useCatalogData(ctx context.Context, deck *domain.Deck) error {
 	return nil
 }
 
-// countCards suma las copias del mazo y, si el juego lo indica, líder y partner.
+// validateZones: la parte de cada entrada tiene que existir en el juego.
+func validateZones(spec ports.GameSpec, deck *domain.Deck) error {
+	allowed := []string{domain.ZoneMain}
+	if zoned, ok := spec.(ports.ZonedSpec); ok {
+		allowed = zoned.Zones()
+	}
+	details := map[string]string{}
+	for i, entry := range deck.Cards {
+		if !slices.Contains(allowed, entry.EntryZone()) {
+			details[fmt.Sprintf("cards[%d].zone", i)] = "not_allowed_in_game"
+		}
+	}
+	if len(details) > 0 {
+		return &domain.ValidationError{Details: details}
+	}
+	return nil
+}
+
+// countCards suma las copias del mazo principal (el tamaño del formato no
+// cuenta Extra ni Side) y, si el juego lo indica, líder y partner.
 func countCards(spec ports.GameSpec, deck *domain.Deck) int {
 	total := 0
 	for _, entry := range deck.Cards {
-		total += entry.Quantity
+		if entry.EntryZone() == domain.ZoneMain {
+			total += entry.Quantity
+		}
 	}
 	if spec.LeaderCountsTowardSize() {
 		if deck.LeaderCard != nil {
@@ -372,8 +410,9 @@ func (s *Service) resolveCards(ctx context.Context, deck *domain.Deck) error {
 		deck.PartnerCard = resolved
 	}
 
-	// Deduplicamos por identidad de catálogo (nombre + set + variante) sumando cantidad.
-	type key struct{ name, serialSet, variant string }
+	// Deduplicamos por identidad de catálogo (nombre + set + variante) y parte
+	// del mazo, sumando cantidad: la misma carta puede ir en el Main y en el Side.
+	type key struct{ name, serialSet, variant, zone string }
 	merged := map[key]*domain.CardEntry{}
 	order := []key{}
 
@@ -386,7 +425,8 @@ func (s *Service) resolveCards(ctx context.Context, deck *domain.Deck) error {
 		}
 		entry.Card = *resolved
 
-		k := key{resolved.Name, resolved.SerialSet, resolved.Variant}
+		entry.Zone = entry.EntryZone()
+		k := key{resolved.Name, resolved.SerialSet, resolved.Variant, entry.Zone}
 		if existing, exists := merged[k]; exists {
 			existing.Quantity += entry.Quantity
 			continue

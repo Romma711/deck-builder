@@ -118,9 +118,16 @@ func (r *rateLimiter) middleware() gin.HandlerFunc {
 
 		limit, burst := rate.Limit(r.params.RPS), r.params.Burst
 		class := "api"
-		if strings.HasPrefix(c.Request.URL.Path, authPathPrefix) {
+		switch {
+		case strings.HasPrefix(c.Request.URL.Path, authPathPrefix):
 			limit, burst = rate.Limit(r.params.AuthRPS), r.params.AuthBurst
 			class = "auth"
+		case isMediaPath(c.Request.URL.Path):
+			// Imágenes: cupo propio y 10 veces más amplio (una búsqueda pide
+			// decenas de miniaturas); las descargas al proveedor van aparte, a
+			// 10 por segundo como máximo.
+			limit, burst = limit*10, burst*10
+			class = "media"
 		}
 
 		if !r.allow(class+"|"+c.ClientIP(), limit, burst) {

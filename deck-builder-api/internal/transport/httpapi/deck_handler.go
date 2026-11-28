@@ -49,11 +49,14 @@ type cardRequest struct {
 	SerialSet string `json:"serial_set" validate:"required,min=1,max=50"`
 	// Variant distingue artes con el mismo número de colección ("" = la única).
 	Variant    string         `json:"variant" validate:"omitempty,max=50"`
-	Image      string         `json:"image" validate:"required,url"`
+	Image      string         `json:"image" validate:"omitempty,url"` // hay cartas sin imagen en el proveedor
 	Attributes map[string]any `json:"attributes" validate:"required"`
 }
 
 type cardEntryRequest struct {
+	// Parte del mazo: main (por defecto), extra o side. Cuáles admite cada
+	// juego lo decide su GameSpec.
+	Zone     string      `json:"zone" validate:"omitempty,oneof=main extra side"`
 	Card     cardRequest `json:"card"`
 	Quantity int         `json:"quantity" validate:"required,min=1,max=99"`
 }
@@ -83,6 +86,7 @@ type cardResponse struct {
 type cardEntryResponse struct {
 	Card     cardResponse `json:"card"`
 	Quantity int          `json:"quantity"`
+	Zone     string       `json:"zone"`
 }
 
 const (
@@ -145,6 +149,7 @@ func newDeckResponse(deck *domain.Deck) deckResponse {
 			resp.Cards[i] = cardEntryResponse{
 				Card:     *newCardResponse(&entry.Card),
 				Quantity: entry.Quantity,
+				Zone:     entry.EntryZone(),
 			}
 		}
 	}
@@ -171,6 +176,7 @@ func (r deckRequest) toDomainInput() deckapp.DeckInput {
 		input.Cards = append(input.Cards, domain.CardEntry{
 			Card:     *entry.Card.toDomainCard(),
 			Quantity: entry.Quantity,
+			Zone:     entry.Zone,
 		})
 	}
 	return input

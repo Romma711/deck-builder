@@ -1,0 +1,525 @@
+{
+ "data": {
+  "cards": [
+   {
+    "id": "xy3-72",
+    "localId": "72",
+    "name": "Sylveon",
+    "category": "Pokemon",
+    "hp": 90,
+    "types": [
+     "Fairy"
+    ],
+    "stage": "Stage1",
+    "evolveFrom": "Eevee",
+    "suffix": null,
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "Rare",
+    "image": "https://assets.tcgdex.net/en/xy/xy3/72",
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "xy3"
+    }
+   },
+   {
+    "id": "A3b-033",
+    "localId": "033",
+    "name": "Sylveon",
+    "category": "Pokemon",
+    "hp": 90,
+    "types": [
+     "Psychic"
+    ],
+    "stage": "Stage1",
+    "evolveFrom": "Eevee",
+    "suffix": null,
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "Three Diamond",
+    "image": "https://assets.tcgdex.net/en/tcgp/A3b/033",
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": false
+    },
+    "set": {
+     "id": "A3b"
+    }
+   },
+   {
+    "id": "cel25-23",
+    "localId": "23",
+    "name": "Professor's Research (Professor Oak)",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Supporter",
+    "regulationMark": "D",
+    "rarity": "Holo Rare",
+    "image": "https://assets.tcgdex.net/en/swsh/cel25/23",
+    "effect": "Discard your hand and draw 7 cards.",
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "cel25"
+    }
+   },
+   {
+    "id": "sv01-189",
+    "localId": "189",
+    "name": "Professor's Research",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Supporter",
+    "regulationMark": "G",
+    "rarity": "Rare",
+    "image": "https://assets.tcgdex.net/en/sv/sv01/189",
+    "effect": "Discard your hand and draw 7 cards.",
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "sv01"
+    }
+   },
+   {
+    "id": "ex16-78",
+    "localId": "78",
+    "name": "Master Ball",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Item",
+    "regulationMark": null,
+    "rarity": "Uncommon",
+    "image": "https://assets.tcgdex.net/en/ex/ex16/78",
+    "effect": "Look at the top 7 cards from your deck. Choose a Basic Pokémon or Evolution card from those cards, show it to your opponent, and put it into your hand. Put the other 6 cards back on top of your deck. Shuffle your deck afterward.",
+    "legal": {
+     "standard": false,
+     "expanded": false
+    },
+    "set": {
+     "id": "ex16"
+    }
+   },
+   {
+    "id": "sv05-153",
+    "localId": "153",
+    "name": "Master Ball",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Item",
+    "regulationMark": "H",
+    "rarity": "ACE SPEC Rare",
+    "image": "https://assets.tcgdex.net/en/sv/sv05/153",
+    "effect": "Search your deck for a Pokémon, reveal it, and put it into your hand. Then, shuffle your deck.",
+    "legal": {
+     "standard": true,
+     "expanded": true
+    },
+    "set": {
+     "id": "sv05"
+    }
+   },
+   {
+    "id": "base1-71",
+    "localId": "71",
+    "name": "Computer Search",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "Rare",
+    "image": "https://assets.tcgdex.net/en/base/base1/71",
+    "effect": "Discard 2 of the other cards from your hand in order to search your deck for any card and put it into your hand. Shuffle your deck afterward.",
+    "legal": {
+     "standard": false,
+     "expanded": false
+    },
+    "set": {
+     "id": "base1"
+    }
+   },
+   {
+    "id": "bw7-137",
+    "localId": "137",
+    "name": "Computer Search",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Item",
+    "regulationMark": null,
+    "rarity": "Rare",
+    "image": "https://assets.tcgdex.net/en/bw/bw7/137",
+    "effect": "Discard 2 cards from your hand. (If you can’t discard 2 cards, you can’t play this card.) Search your deck for a card and put it into your hand. Shuffle your deck afterward.",
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "bw7"
+    }
+   },
+   {
+    "id": "swsh10-046",
+    "localId": "046",
+    "name": "Radiant Greninja",
+    "category": "Pokemon",
+    "hp": 130,
+    "types": [
+     "Water"
+    ],
+    "stage": "Basic",
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": "F",
+    "rarity": "Radiant Rare",
+    "image": "https://assets.tcgdex.net/en/swsh/swsh10/046",
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "swsh10"
+    }
+   },
+   {
+    "id": "tk-sm-r-1",
+    "localId": "1",
+    "name": "Lightning Energy",
+    "category": "Energy",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "None",
+    "image": null,
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": false
+    },
+    "set": {
+     "id": "tk-sm-r"
+    }
+   },
+   {
+    "id": "tk-sm-r-2",
+    "localId": "2",
+    "name": "Lightning Energy",
+    "category": "Energy",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": "Normal",
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "Common",
+    "image": null,
+    "effect": null,
+    "legal": {
+     "standard": true,
+     "expanded": true
+    },
+    "set": {
+     "id": "tk-sm-r"
+    }
+   },
+   {
+    "id": "sv09-159",
+    "localId": "159",
+    "name": "Spiky Energy",
+    "category": "Energy",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": "Special",
+    "trainerType": null,
+    "regulationMark": "I",
+    "rarity": "Uncommon",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/159",
+    "effect": "As long as this card is attached to a Pokémon, it provides {C} Energy.\n\nIf the Pokémon this card is attached to is in the Active Spot and is damaged by an attack from your opponent's Pokémon (even if this Pokémon is Knocked Out), put 2 damage counters on the Attacking Pokémon.",
+    "legal": {
+     "standard": true,
+     "expanded": true
+    },
+    "set": {
+     "id": "sv09"
+    }
+   },
+   {
+    "id": "ex11-1",
+    "localId": "1",
+    "name": "Beedrill δ",
+    "category": "Pokemon",
+    "hp": 90,
+    "types": [
+     "Grass",
+     "Metal"
+    ],
+    "stage": "Stage2",
+    "evolveFrom": "Kakuna",
+    "suffix": null,
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "Rare",
+    "image": "https://assets.tcgdex.net/en/ex/ex11/1",
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": false
+    },
+    "set": {
+     "id": "ex11"
+    }
+   },
+   {
+    "id": "sm7.5-7",
+    "localId": "7",
+    "name": "Victini ◇",
+    "category": "Pokemon",
+    "hp": 90,
+    "types": [
+     "Fire"
+    ],
+    "stage": "Basic",
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "Rare",
+    "image": null,
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "sm7.5"
+    }
+   },
+   {
+    "id": "sm12-1",
+    "localId": "1",
+    "name": "Venusaur & Snivy GX",
+    "category": "Pokemon",
+    "hp": 270,
+    "types": [
+     "Grass"
+    ],
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": "TAG TEAM-GX",
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": null,
+    "rarity": "Ultra Rare",
+    "image": "https://assets.tcgdex.net/en/sm/sm12/1",
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "sm12"
+    }
+   },
+   {
+    "id": "tk-hs-r-1",
+    "localId": "1",
+    "name": "Moomoo Milk",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Item",
+    "regulationMark": null,
+    "rarity": "None",
+    "image": null,
+    "effect": null,
+    "legal": {
+     "standard": false,
+     "expanded": false
+    },
+    "set": {
+     "id": "tk-hs-r"
+    }
+   },
+   {
+    "id": "pop8-11",
+    "localId": "11",
+    "name": "Roseanne’s Research",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Supporter",
+    "regulationMark": null,
+    "rarity": "Uncommon",
+    "image": "https://assets.tcgdex.net/en/pop/pop8/11",
+    "effect": "Search your deck for up to 2 in any combination of Basic Pokémon and basic Energy cards, show them to your opponent, and put them into your hand. Shuffle your deck afterward.",
+    "legal": {
+     "standard": false,
+     "expanded": false
+    },
+    "set": {
+     "id": "pop8"
+    }
+   },
+   {
+    "id": "sv10-003",
+    "localId": "003",
+    "name": "Yanmega ex",
+    "category": "Pokemon",
+    "hp": 280,
+    "types": [
+     "Grass"
+    ],
+    "stage": "Stage1",
+    "evolveFrom": "Yanma",
+    "suffix": "ex",
+    "energyType": null,
+    "trainerType": null,
+    "regulationMark": "I",
+    "rarity": "Double rare",
+    "image": "https://assets.tcgdex.net/en/sv/sv10/003",
+    "effect": null,
+    "legal": {
+     "standard": true,
+     "expanded": true
+    },
+    "set": {
+     "id": "sv10"
+    }
+   },
+   {
+    "id": "sv04.5-091",
+    "localId": "091",
+    "name": "Ultra Ball",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Item",
+    "regulationMark": "G",
+    "rarity": "Uncommon",
+    "image": "https://assets.tcgdex.net/en/sv/sv04.5/091",
+    "effect": "You can use this card only if you discard 2 other cards from your hand.\n\nSearch your deck for a Pokémon, reveal it, and put it into your hand. Then, shuffle your deck.",
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "sv04.5"
+    }
+   },
+   {
+    "id": "me01-131",
+    "localId": "131",
+    "name": "Ultra Ball",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Item",
+    "regulationMark": "I",
+    "rarity": "Common",
+    "image": "https://assets.tcgdex.net/en/me/me01/131",
+    "effect": "You can use this card only if you discard 2 other cards from your hand.\n\nSearch your deck for a Pokémon, reveal it, and put it into your hand. Then, shuffle your deck.",
+    "legal": {
+     "standard": true,
+     "expanded": true
+    },
+    "set": {
+     "id": "me01"
+    }
+   },
+   {
+    "id": "bw5-102",
+    "localId": "102",
+    "name": "Ultra Ball",
+    "category": "Trainer",
+    "hp": null,
+    "types": null,
+    "stage": null,
+    "evolveFrom": null,
+    "suffix": null,
+    "energyType": null,
+    "trainerType": "Item",
+    "regulationMark": null,
+    "rarity": "Uncommon",
+    "image": "https://assets.tcgdex.net/en/bw/bw5/102",
+    "effect": "Discard 2 cards from your hand. (If you can’t discard 2 cards, you can’t play this card.) Search your deck for a Pokémon, reveal it, and put it into your hand. Shuffle your deck afterward.",
+    "legal": {
+     "standard": false,
+     "expanded": true
+    },
+    "set": {
+     "id": "bw5"
+    }
+   }
+  ]
+ }
+}
