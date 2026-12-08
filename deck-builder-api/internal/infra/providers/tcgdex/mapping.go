@@ -237,7 +237,9 @@ func toDomain(c *card, sets map[string]setInfo, groups map[string]*printGroup) (
 
 	image := ""
 	if c.Image != "" {
-		image = c.Image + "/high.webp"
+		// TCGdex recomienda "low" para listas de imágenes chicas (245×342,
+		// ~16 KB contra ~63 KB de "high"); la más grande del front mide 160 px.
+		image = c.Image + "/low.webp"
 	}
 	return &domain.Card{
 		Name:       name,

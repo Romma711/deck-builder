@@ -104,7 +104,7 @@ func TestEach_MapeaYExcluyeTCGPocket(t *testing.T) {
 		a["legal_standard"] != false || a["legal_expanded"] != true || a["released_at"] == nil {
 		t.Errorf("Sylveon mal mapeada: %+v", sylveon)
 	}
-	if sylveon.Image != "https://assets.tcgdex.net/en/xy/xy3/72/high.webp" {
+	if sylveon.Image != "https://assets.tcgdex.net/en/xy/xy3/72/low.webp" {
 		t.Errorf("imagen: %q", sylveon.Image)
 	}
 	if types, _ := a["types"].([]string); len(types) != 1 || types[0] != "Fairy" {
