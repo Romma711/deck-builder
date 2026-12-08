@@ -33,13 +33,16 @@ var listings = []string{"allSetCards", "allSTCards", "allPromos"}
 type Provider struct {
 	baseURL   string
 	userAgent string
+	mediaURL  string // base pública de /media de la API ("" = enlazar optcgapi)
 	http      *http.Client
 }
 
 var _ ports.CardProvider = (*Provider)(nil)
 
 // New crea el proveedor. baseURL y userAgent vacíos usan los de optcgapi.
-func New(baseURL, userAgent string) *Provider {
+// mediaURL es la URL pública de /media de esta API: las imágenes se sirven
+// desde ahí (internal/infra/media) en vez de enlazar el servidor de optcgapi.
+func New(baseURL, userAgent, mediaURL string) *Provider {
 	if baseURL == "" {
 		baseURL = DefaultBaseURL
 	}
@@ -48,7 +51,8 @@ func New(baseURL, userAgent string) *Provider {
 	}
 	return &Provider{
 		baseURL: strings.TrimRight(baseURL, "/"), userAgent: userAgent,
-		http: &http.Client{Timeout: 2 * time.Minute},
+		mediaURL: strings.TrimRight(mediaURL, "/"),
+		http:     &http.Client{Timeout: 2 * time.Minute},
 	}
 }
 
@@ -66,7 +70,7 @@ func (p *Provider) Each(ctx context.Context, fn func(*domain.Card, error) error)
 		}
 		all = append(all, batch...)
 	}
-	for _, mapped := range mapAll(all) {
+	for _, mapped := range mapAll(all, p.mediaURL) {
 		if err := fn(mapped.card, mapped.err); err != nil {
 			return err
 		}

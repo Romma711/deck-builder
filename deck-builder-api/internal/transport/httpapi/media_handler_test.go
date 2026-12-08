@@ -27,7 +27,7 @@ func (f fakeImages) Path(_ context.Context, id string) (string, error) {
 func TestMediaRoutes(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	RegisterMediaRoutes(engine, fakeImages{dir: t.TempDir()})
+	RegisterMediaRoutes(engine, MediaStores{YuGiOh: fakeImages{dir: t.TempDir()}, OnePiece: fakeImages{dir: t.TempDir()}})
 
 	cases := []struct {
 		path string
@@ -37,6 +37,11 @@ func TestMediaRoutes(t *testing.T) {
 		{"/media/ygo/1.jpg", http.StatusNotFound},
 		{"/media/ygo/..%2F..%2Fetc%2Fpasswd", http.StatusNotFound}, // solo dígitos
 		{"/media/ygo/abc.jpg", http.StatusNotFound},
+		{"/media/op/46986420.jpg", http.StatusOK},
+		{"/media/op/..jpg", http.StatusNotFound},
+		{"/media/op/a..b.jpg", http.StatusNotFound},
+		{"/media/op/.hidden.jpg", http.StatusNotFound},
+		{"/media/op/OP01-001%2F..%2Fx.jpg", http.StatusNotFound},
 	}
 	for _, tc := range cases {
 		w := httptest.NewRecorder()

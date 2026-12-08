@@ -130,14 +130,14 @@ const maxVariant = 50
 // mapAll mapea todas las entradas. Las repetidas (misma imagen y misma
 // descripción) se emiten una sola vez; si dos artes distintos quedan con la
 // misma variante ("Parallel" en _p1 y _p2), se les agrega el código del arte.
-func mapAll(entries []entry) []mapped {
+func mapAll(entries []entry, mediaURL string) []mapped {
 	names := canonicalNames(entries)
 	seen := map[string]bool{}
 	identities := map[string]string{} // número|variante → id externo
 	out := make([]mapped, 0, len(entries))
 	for i := range entries {
 		e := &entries[i]
-		card, err := toDomain(e, names[cardNumber(e)])
+		card, err := toDomain(e, names[cardNumber(e)], mediaURL)
 		if err == nil {
 			if seen[card.ExternalID] {
 				continue
@@ -160,7 +160,7 @@ func mapAll(entries []entry) []mapped {
 }
 
 // toDomain mapea una impresión al esquema del GameSpec de One Piece.
-func toDomain(e *entry, name string) (*domain.Card, error) {
+func toDomain(e *entry, name, mediaURL string) (*domain.Card, error) {
 	number := cardNumber(e)
 	if number == "" || name == "" {
 		return nil, ports.ErrSkipCard
@@ -206,7 +206,7 @@ func toDomain(e *entry, name string) (*domain.Card, error) {
 		Name:       name,
 		SerialSet:  number,
 		Variant:    variant,
-		Image:      e.CardImage,
+		Image:      ownImage(e.CardImage, mediaURL),
 		Attributes: attrs,
 		ExternalID: externalID,
 	}, nil
@@ -222,6 +222,25 @@ func typeLine(e *entry) string {
 		line += " · " + e.SubTypes
 	}
 	return line
+}
+
+// Imágenes de optcgapi: se sirven desde /media/op/ (ver internal/infra/media).
+const optcgImagePrefix = "https://optcgapi.com/media/static/Card_Images/"
+
+var safeImageStem = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$`)
+
+// ownImage cambia la URL de optcgapi por la de /media/op/ de esta API. Si no
+// hay mediaURL, o la URL no tiene la forma esperada, se deja como viene.
+func ownImage(original, mediaURL string) string {
+	stem, ok := strings.CutPrefix(original, optcgImagePrefix)
+	if !ok || mediaURL == "" {
+		return original
+	}
+	stem, ok = strings.CutSuffix(stem, ".jpg")
+	if !ok || !safeImageStem.MatchString(stem) || strings.Contains(stem, "..") {
+		return original
+	}
+	return mediaURL + "/op/" + stem + ".jpg"
 }
 
 func setNumber(attrs map[string]any, key string, value *string) {
