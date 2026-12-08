@@ -53,6 +53,7 @@ func NewEngine(opts EngineOptions) *gin.Engine {
 
 	metrics := NewMetrics()
 	engine.Use(
+		securityHeaders(),
 		requestID(),
 		requestLogger(opts.Logger),
 		recovery(opts.Logger),
