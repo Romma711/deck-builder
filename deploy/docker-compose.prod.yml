@@ -65,6 +65,8 @@ services:
       context: ${WEB_CONTEXT:-../../deck-builder-front}
       args:
         PUBLIC_SITE_URL: ${SITE_URL:?definí SITE_URL en .env}
+        # "true": aviso de demo en todas las páginas (los datos pueden borrarse).
+        PUBLIC_DEMO_MODE: ${DEMO_MODE:-false}
     restart: unless-stopped
     depends_on:
       api:

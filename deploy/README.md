@@ -93,8 +93,17 @@ docker compose -f docker-compose.prod.yml down
 
 ## 2. Preparar el VPS
 
-Cualquier proveedor sirve (Hetzner, DigitalOcean, Linode…). Con 2 GB de RAM
-alcanza; compilar las imágenes en el servidor es lo que más memoria usa.
+Cualquier proveedor sirve (Hetzner, DigitalOcean, Linode…). Medido con los
+cuatro catálogos cargados: la base pesa ~230 MB y la API y Postgres usan
+menos de 100 MB de RAM. Lo que más memoria pide es **compilar las imágenes**
+en el servidor.
+
+| Recurso | Mínimo | Por qué |
+|---|---|---|
+| CPU | 2 vCPU | El build de Go y de Astro |
+| RAM | 2 GB **+ 2 GB de swap** | El build; en uso normal sobra |
+| Disco | 20 GB | Imágenes de Docker, base, imágenes de cartas (~400 MB) y backups |
+| Sistema | Debian 12/13 o Ubuntu 24.04 LTS | Soporte largo de Docker y actualizaciones |
 
 1. **Crear el servidor** con Ubuntu o Debian y tu **clave SSH** (no contraseña).
 2. **Usuario sin root** y acceso solo por clave:
@@ -117,8 +126,33 @@ alcanza; compilar las imágenes en el servidor es lo que más memoria usa.
    ```bash
    sudo apt install unattended-upgrades
    ```
+6. **Swap de 2 GB** (sin esto, el build se puede quedar sin memoria con 2 GB de RAM):
+   ```bash
+   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+   ```
+   ```bash
+   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
 
 ## 3. DNS
+
+### Sin dominio: sslip.io
+
+Para una demo alcanza con [sslip.io](https://sslip.io): el nombre
+`203-0-113-5.sslip.io` ya resuelve a la IP `203.0.113.5`, sin registrar nada.
+Usá la IP pública de tu servidor con guiones:
+
+```bash
+dig +short 203-0-113-5.sslip.io
+```
+
+Caddy saca el certificado de Let's Encrypt igual que con un dominio propio.
+sslip.io comparte un límite de certificados con todos sus usuarios (Let's
+Encrypt se lo subió a 250.000); si alguna vez el certificado falla por límite,
+reintentá más tarde o usá `203-0-113-5.nip.io`, que funciona igual. El nombre
+cambia si cambia la IP del servidor.
+
+### Con dominio propio
 
 En tu proveedor de dominio, creá un registro **A** (y **AAAA** si el VPS tiene
 IPv6) apuntando a la IP del servidor. Esperá a que propague:
@@ -141,11 +175,16 @@ cd deck-builder/deploy && cp .env.example .env
 Valores de producción:
 
 ```env
-DOMAIN=tu-dominio.com
-SITE_URL=https://tu-dominio.com
+DOMAIN=203-0-113-5.sslip.io
+SITE_URL=https://203-0-113-5.sslip.io
 HTTP_PORT=80
 HTTPS_PORT=443
+DEMO_MODE=true
 ```
+
+(Con dominio propio, `DOMAIN=tu-dominio.com` y `SITE_URL=https://tu-dominio.com`.
+`DEMO_MODE=true` muestra en todas las páginas que es una demo y que los datos
+pueden borrarse.)
 
 Más los tres secretos (nuevos, nunca los de tu máquina). Protegé el archivo:
 
@@ -200,11 +239,21 @@ sincroniza uno solo:
 docker compose -f docker-compose.prod.yml run --rm --entrypoint sync api
 ```
 
-Scryfall actualiza sus datos a diario. Programalo con `crontab -e` (todos los
-días a las 5:00, después del backup):
+**Mazos de ejemplo** (una sola vez, después del primer `sync`): `demoseed` crea
+el usuario `ejemplos` y cinco mazos públicos, uno o más por juego. Si ya
+existen no hace nada:
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm --entrypoint demoseed -e API_URL=http://api:8080 api
+```
+
+Scryfall actualiza sus datos a diario; los otros tres cambian con cada
+expansión, así que alcanza una vez por semana (y les ahorra pedidos a APIs que
+mantienen voluntarios). Programalo con `crontab -e`, después del backup:
 
 ```
-0 5 * * * cd /home/deploy/deck-builder/deploy && docker compose -f docker-compose.prod.yml run --rm --entrypoint sync api >> /home/deploy/sync.log 2>&1
+0 5 * * * cd /home/deploy/deck-builder/deploy && docker compose -f docker-compose.prod.yml run --rm --entrypoint sync api -game mtg >> /home/deploy/sync.log 2>&1
+30 5 * * 1 cd /home/deploy/deck-builder/deploy && for g in pokemon onepiece yugioh; do docker compose -f docker-compose.prod.yml run --rm --entrypoint sync api -game $g; done >> /home/deploy/sync.log 2>&1
 ```
 
 Cada corrida queda registrada en la tabla `card_sync_runs`, y las cartas que el
@@ -214,13 +263,20 @@ GameSpec rechaza, con su motivo, en `card_quarantine`:
 docker compose -f docker-compose.prod.yml exec -T db psql -U postgres -d deckbuilder -c "select status, seen, skipped, changed, quarantined, started_at from card_sync_runs order by started_at desc limit 5"
 ```
 
-**Imágenes de Yu-Gi-Oh!**: YGOPRODeck prohíbe enlazar sus imágenes (bloquea la
-IP). La API baja cada una la primera vez que alguien la ve y la guarda en el
-volumen `media`; Caddy pasa `/media/*` a la API. Las cartas guardan la URL con
-`MEDIA_BASE_URL` (= `SITE_URL/media`): si cambiás el dominio, volvé a correr el
-`sync` de Yu-Gi-Oh! (`-game yugioh`). El volumen crece hasta ~370 MB si se
-llegan a ver todas las cartas; no hace falta incluirlo en los backups (se
-vuelve a bajar solo).
+**Imágenes de Yu-Gi-Oh! y One Piece**: YGOPRODeck prohíbe enlazar sus imágenes
+(bloquea la IP) y optcgapi es un proyecto personal que paga su propio
+servidor. La API baja cada imagen la primera vez que alguien la ve (como mucho
+10 por segundo) y la guarda en el volumen `media`; Caddy pasa `/media/*` a la
+API. Las cartas guardan la URL con `MEDIA_BASE_URL` (= `SITE_URL/media`): si
+cambiás el dominio, volvé a correr el `sync` de los dos (`-game yugioh` y
+`-game onepiece`). El volumen crece a unos cientos de MB si se llegan a ver
+todas las cartas; no hace falta incluirlo en los backups (se vuelve a bajar
+solo).
+
+**Avisos legales**: la página `/legal` tiene el aviso de la Fan Content Policy
+de Wizards (texto exacto, obligatorio), los avisos de Pokémon, One Piece y
+Yu-Gi-Oh!, de dónde salen los datos y la privacidad. Las políticas piden que el
+sitio sea gratis: no le pongas muros de pago ni publicidad sin revisarlas.
 
 ## 7. Backups
 
