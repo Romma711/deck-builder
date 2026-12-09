@@ -104,7 +104,7 @@ func TestEach_MapeaYExcluyeTCGPocket(t *testing.T) {
 		a["legal_standard"] != false || a["legal_expanded"] != true || a["released_at"] == nil {
 		t.Errorf("Sylveon mal mapeada: %+v", sylveon)
 	}
-	if sylveon.Image != "https://assets.tcgdex.net/en/xy/xy3/72/high.webp" {
+	if sylveon.Image != "https://assets.tcgdex.net/en/xy/xy3/72/low.webp" {
 		t.Errorf("imagen: %q", sylveon.Image)
 	}
 	if types, _ := a["types"].([]string); len(types) != 1 || types[0] != "Fairy" {
@@ -205,5 +205,28 @@ func TestSearchYFetch(t *testing.T) {
 	}
 	if _, err := p.Fetch(context.Background(), "A3b-033"); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("Fetch de TCG Pocket: %v", err)
+	}
+}
+
+func TestIsBasicEnergy_EspecialesMarcadasNormal(t *testing.T) {
+	cases := []struct {
+		c    card
+		want bool
+	}{
+		{card{Category: "Energy", Name: "Lightning Energy", EnergyType: "Normal"}, true},
+		{card{Category: "Energy", Name: "Basic Lightning Energy", EnergyType: "Normal"}, true},
+		{card{Category: "Energy", Name: "Lightning Energy"}, true}, // sin energyType (tk-sm-r-1)
+		// TCGdex marca "Normal" a estas especiales: tienen texto de efecto.
+		{card{Category: "Energy", Name: "Prism Energy", EnergyType: "Normal", Effect: "As long as this card is attached…"}, false},
+		{card{Category: "Energy", Name: "Voltaic Lightning Energy", EnergyType: "Normal", Effect: "As long as this card…"}, false},
+		{card{Category: "Energy", Name: "Reversal Energy", EnergyType: "Normal"}, false}, // nombre que no es de básica
+		{card{Category: "Energy", Name: "Lightning Energy", EnergyType: "Special"}, false},
+		{card{Category: "Trainer", Name: "Lightning Energy"}, false},
+	}
+	for _, tc := range cases {
+		name, _ := cardName(tc.c.Name)
+		if got := isBasicEnergy(&tc.c, name); got != tc.want {
+			t.Errorf("%s (%q, efecto %t): got %v, want %v", tc.c.Name, tc.c.EnergyType, tc.c.Effect != "", got, tc.want)
+		}
 	}
 }

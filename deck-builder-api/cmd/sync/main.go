@@ -66,7 +66,7 @@ func run() error {
 	providers := []ports.CardProvider{
 		scryfall.New(os.Getenv("SCRYFALL_BASE_URL"), os.Getenv("SCRYFALL_USER_AGENT")),
 		tcgdex.New(os.Getenv("TCGDEX_BASE_URL"), os.Getenv("TCGDEX_USER_AGENT")),
-		optcg.New(os.Getenv("OPTCG_BASE_URL"), os.Getenv("OPTCG_USER_AGENT")),
+		optcg.New(os.Getenv("OPTCG_BASE_URL"), os.Getenv("OPTCG_USER_AGENT"), mediaBaseURL()),
 		ygoprodeck.New(os.Getenv("YGOPRODECK_BASE_URL"), os.Getenv("YGOPRODECK_USER_AGENT"), mediaBaseURL()),
 	}
 	svc := catalog.NewService(

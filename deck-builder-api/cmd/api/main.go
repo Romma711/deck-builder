@@ -112,7 +112,7 @@ func run() error {
 		gameRepo, cardRepo, postgres.NewCatalogSyncRepository(db), specRegistry, logger,
 		scryfall.New(os.Getenv("SCRYFALL_BASE_URL"), os.Getenv("SCRYFALL_USER_AGENT")),
 		tcgdex.New(os.Getenv("TCGDEX_BASE_URL"), os.Getenv("TCGDEX_USER_AGENT")),
-		optcg.New(os.Getenv("OPTCG_BASE_URL"), os.Getenv("OPTCG_USER_AGENT")),
+		optcg.New(os.Getenv("OPTCG_BASE_URL"), os.Getenv("OPTCG_USER_AGENT"), mediaBaseURL()),
 		ygoprodeck.New(os.Getenv("YGOPRODECK_BASE_URL"), os.Getenv("YGOPRODECK_USER_AGENT"), mediaBaseURL()),
 	)
 
@@ -146,8 +146,8 @@ func run() error {
 	httpapi.RegisterDeckRoutes(v3, deckService, tokenService)
 	httpapi.RegisterOrgRoutes(v3, orgService, membershipRepo, tokenService)
 
-	// Imágenes de Yu-Gi-Oh!: se bajan de a una la primera vez y se sirven desde
-	// el disco (MEDIA_DIR; en Docker, un volumen).
+	// Imágenes de Yu-Gi-Oh! y One Piece: se bajan de a una la primera vez y se
+	// sirven desde el disco (MEDIA_DIR; en Docker, un volumen).
 	mediaDir := os.Getenv("MEDIA_DIR")
 	if mediaDir == "" {
 		mediaDir = "media"
@@ -156,7 +156,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	httpapi.RegisterMediaRoutes(engine, ygoImages)
+	opImages, err := media.NewOnePieceImages(mediaDir, os.Getenv("OPTCG_IMAGE_URL"), os.Getenv("OPTCG_USER_AGENT"))
+	if err != nil {
+		return err
+	}
+	httpapi.RegisterMediaRoutes(engine, httpapi.MediaStores{YuGiOh: ygoImages, OnePiece: opImages})
 
 	// 8. Servidor con timeouts (protección contra lentitud/larga espera).
 	srv := &http.Server{

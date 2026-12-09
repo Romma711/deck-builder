@@ -1,7 +1,11 @@
-// Package media guarda y sirve imágenes de cartas que el proveedor no deja
-// enlazar. YGOPRODeck prohíbe el hotlink ("download and re-host the images
-// yourself", bajo amenaza de bloquear la IP): cada imagen se baja una sola vez,
-// la primera vez que alguien la pide, y queda en disco.
+// Package media guarda y sirve imágenes de cartas que no conviene enlazar:
+//   - YGOPRODeck prohíbe el hotlink ("download and re-host the images
+//     yourself", bajo amenaza de bloquear la IP).
+//   - optcgapi es un proyecto personal que paga su autor y avisa que va a
+//     limitar el uso: no le cargamos el tráfico de cada visitante.
+//
+// Cada imagen se baja una sola vez, la primera vez que alguien la pide, y
+// queda en disco.
 package media
 
 import (
@@ -22,17 +26,20 @@ const (
 	// DefaultYGOUpstream es la imagen chica (~25 KB, 168×246): alcanza para
 	// las miniaturas y el detalle del front.
 	DefaultYGOUpstream = "https://images.ygoprodeck.com/images/cards_small/%s.jpg"
+	// DefaultOPUpstream: las imágenes de optcgapi (%s = nombre del archivo
+	// sin .jpg; no siempre es el número de carta).
+	DefaultOPUpstream = "https://optcgapi.com/media/static/Card_Images/%s.jpg"
 	// Espaciado entre descargas: YGOPRODeck limita a 20 peticiones/seg (y
 	// bloquea 1 hora si se supera); acá, 10 como máximo.
 	minInterval = 100 * time.Millisecond
 )
 
-var _ ports.CardImageStore = (*YGOImages)(nil)
+var _ ports.CardImageStore = (*Store)(nil)
 
-// YGOImages es el caché de imágenes de Yu-Gi-Oh! en disco.
-type YGOImages struct {
+// Store es el caché en disco de las imágenes de un proveedor.
+type Store struct {
 	dir       string
-	upstream  string // formato con %s = passcode
+	upstream  string // formato con %s = clave de la imagen (ya validada)
 	userAgent string
 	http      *http.Client
 
@@ -46,29 +53,42 @@ type download struct {
 	err  error
 }
 
-// NewYGOImages crea el caché en dir/ygo. upstream vacío usa YGOPRODeck.
-func NewYGOImages(dir, upstream, userAgent string) (*YGOImages, error) {
+// NewYGOImages crea el caché de Yu-Gi-Oh! en dir/ygo. upstream vacío usa YGOPRODeck.
+func NewYGOImages(dir, upstream, userAgent string) (*Store, error) {
 	if upstream == "" {
 		upstream = DefaultYGOUpstream
 	}
+	return NewStore(dir, "ygo", upstream, userAgent)
+}
+
+// NewOnePieceImages crea el caché de One Piece en dir/op. upstream vacío usa optcgapi.
+func NewOnePieceImages(dir, upstream, userAgent string) (*Store, error) {
+	if upstream == "" {
+		upstream = DefaultOPUpstream
+	}
+	return NewStore(dir, "op", upstream, userAgent)
+}
+
+// NewStore crea un caché en dir/name que baja de upstream (formato con %s).
+func NewStore(dir, name, upstream, userAgent string) (*Store, error) {
 	if userAgent == "" {
 		userAgent = "DeckBuilder/0.1"
 	}
-	full := filepath.Join(dir, "ygo")
+	full := filepath.Join(dir, name)
 	if err := os.MkdirAll(full, 0o755); err != nil {
 		return nil, fmt.Errorf("media: crear %s: %w", full, err)
 	}
-	return &YGOImages{
+	return &Store{
 		dir: full, upstream: upstream, userAgent: userAgent,
 		http:     &http.Client{Timeout: 30 * time.Second},
 		inflight: map[string]*download{},
 	}, nil
 }
 
-// Path devuelve el archivo local de la imagen (passcode numérico ya
-// validado), bajándola si todavía no está. Pedidos simultáneos de la misma
-// imagen esperan a una sola descarga.
-func (s *YGOImages) Path(ctx context.Context, passcode string) (string, error) {
+// Path devuelve el archivo local de la imagen (clave ya validada por la ruta:
+// sin barras ni ".."), bajándola si todavía no está. Pedidos simultáneos de la
+// misma imagen esperan a una sola descarga.
+func (s *Store) Path(ctx context.Context, passcode string) (string, error) {
 	path := filepath.Join(s.dir, passcode+".jpg")
 	if _, err := os.Stat(path); err == nil {
 		return path, nil
@@ -98,7 +118,7 @@ func (s *YGOImages) Path(ctx context.Context, passcode string) (string, error) {
 	return path, d.err
 }
 
-func (s *YGOImages) fetch(ctx context.Context, passcode, path string) error {
+func (s *Store) fetch(ctx context.Context, passcode, path string) error {
 	if err := s.throttle(ctx); err != nil {
 		return err
 	}
@@ -139,7 +159,7 @@ func (s *YGOImages) fetch(ctx context.Context, passcode, path string) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-func (s *YGOImages) throttle(ctx context.Context) error {
+func (s *Store) throttle(ctx context.Context) error {
 	s.mu.Lock()
 	wait := time.Until(s.last.Add(minInterval))
 	s.last = time.Now().Add(max(wait, 0))

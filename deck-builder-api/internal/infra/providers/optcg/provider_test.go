@@ -34,7 +34,7 @@ func syncAll(t *testing.T) []*domain.Card {
 	srv := fakeOPTCG(t)
 	defer srv.Close()
 	var cards []*domain.Card
-	err := New(srv.URL, "").Each(context.Background(), func(c *domain.Card, err error) error {
+	err := New(srv.URL, "", "https://api.test/media").Each(context.Background(), func(c *domain.Card, err error) error {
 		if err != nil {
 			return err
 		}
@@ -158,7 +158,7 @@ func TestEach_DatosParaLasReglas(t *testing.T) {
 }
 
 func TestSearchYFetch_SinRespaldoEnVivo(t *testing.T) {
-	p := New("http://127.0.0.1:1", "")
+	p := New("http://127.0.0.1:1", "", "")
 	if found, err := p.Search(context.Background(), "luffy", 10); err != nil || len(found) != 0 {
 		t.Errorf("Search: %v %v", found, err)
 	}
@@ -166,4 +166,27 @@ func TestSearchYFetch_SinRespaldoEnVivo(t *testing.T) {
 		t.Errorf("Fetch: %v", err)
 	}
 	var _ ports.CardProvider = p
+}
+
+func TestOwnImage_ImagenesServidasPorLaAPI(t *testing.T) {
+	cases := map[string]string{
+		optcgImagePrefix + "OP01-001_p1.jpg":                                                 "https://api.test/media/op/OP01-001_p1.jpg",
+		optcgImagePrefix + "El_Thor_Premium_Card_Collection_-Best_Selection_Vol._2-_img.jpg": "https://api.test/media/op/El_Thor_Premium_Card_Collection_-Best_Selection_Vol._2-_img.jpg",
+		optcgImagePrefix + "../../x.jpg":                                                     optcgImagePrefix + "../../x.jpg", // forma inesperada: se deja igual
+		"https://otro.sitio/OP01-001.jpg":                                                    "https://otro.sitio/OP01-001.jpg",
+		"":                                                                                   "",
+	}
+	for in, want := range cases {
+		if got := ownImage(in, "https://api.test/media"); got != want {
+			t.Errorf("ownImage(%q) = %q, esperaba %q", in, got, want)
+		}
+	}
+	if got := ownImage(optcgImagePrefix+"OP01-001.jpg", ""); got != optcgImagePrefix+"OP01-001.jpg" {
+		t.Errorf("sin mediaURL se enlaza el original: %q", got)
+	}
+	for _, c := range syncAll(t) {
+		if c.Image != "" && !strings.HasPrefix(c.Image, "https://api.test/media/op/") && !strings.HasPrefix(c.Image, optcgImagePrefix) {
+			t.Errorf("imagen inesperada: %q", c.Image)
+		}
+	}
 }

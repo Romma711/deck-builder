@@ -62,16 +62,17 @@ var basicEnergyNames = map[string]bool{
 	"Fairy Energy": true,
 }
 
-// isBasicEnergy: TCGdex la marca "Normal"; a unas pocas les falta el dato y
-// se reconocen por nombre y por no tener texto.
+// isBasicEnergy: si la energía es básica (sin límite de copias).
+//
+// No alcanza con energyType: TCGdex marca "Normal" a energías especiales
+// nuevas (Prism Energy sv10.5b-086, Voltaic Lightning Energy me05-084…). Una
+// energía básica no tiene texto de efecto y se llama "<Tipo> Energy" (en las
+// impresiones nuevas, "Basic <Tipo> Energy").
 func isBasicEnergy(c *card, name string) bool {
-	if c.Category != "Energy" {
+	if c.Category != "Energy" || c.EnergyType == "Special" || strings.TrimSpace(c.Effect) != "" {
 		return false
 	}
-	if c.EnergyType != "" {
-		return c.EnergyType == "Normal"
-	}
-	return strings.TrimSpace(c.Effect) == "" && basicEnergyNames[name]
+	return basicEnergyNames[strings.TrimPrefix(name, "Basic ")]
 }
 
 // exSuffix: TCGdex escribe "Shaymin EX" en unos sets y "Shaymin-EX" en otros;
@@ -237,7 +238,9 @@ func toDomain(c *card, sets map[string]setInfo, groups map[string]*printGroup) (
 
 	image := ""
 	if c.Image != "" {
-		image = c.Image + "/high.webp"
+		// TCGdex recomienda "low" para listas de imágenes chicas (245×342,
+		// ~16 KB contra ~63 KB de "high"); la más grande del front mide 160 px.
+		image = c.Image + "/low.webp"
 	}
 	return &domain.Card{
 		Name:       name,
